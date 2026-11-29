@@ -1778,7 +1778,11 @@ class _ChannelPageState extends ConsumerState<ChannelPage> {
       final modelId = message.meta!['model_id'] as String?;
       return buildModelAvatarUrl(api, modelId);
     }
-    return resolveUserProfileImageUrl(api, message.user?.profileImageUrl);
+    return resolveChannelMessageAvatarUrl(
+      api,
+      rawUrl: message.user?.profileImageUrl,
+      userId: message.user?.id ?? message.userId,
+    );
   }
 
   /// Opens the interactive member list on every platform. The owner is captured

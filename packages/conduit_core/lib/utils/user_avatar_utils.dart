@@ -93,3 +93,29 @@ String? resolveUserAvatarUrlForUser(ApiService? api, dynamic user) {
   final raw = deriveUserProfileImage(user);
   return resolveUserProfileImageUrl(api, raw);
 }
+
+/// The server path of a user's profile picture. Open WebUI serves it to any
+/// verified user and falls back to a generated image, so it is safe to show
+/// for every person.
+String workspaceUserProfileImagePath(String userId) =>
+    '/api/v1/users/${Uri.encodeComponent(userId)}/profile/image';
+
+/// Avatar URL of a channel message sender.
+///
+/// The channel message route embeds the sender as id/name/role only, so the
+/// picture never arrives with the message; the profile-image route stands in,
+/// as it does for workspace principals. CachedNetworkImage caches the answer
+/// by URL, so a sender's picture is downloaded once per account.
+/// shortcut: a sender without a picture gets the server's generated one, not
+/// initials; upgrade to the channel members map if that ever reads wrong.
+String? resolveChannelMessageAvatarUrl(
+  ApiService? api, {
+  String? rawUrl,
+  String? userId,
+}) {
+  final resolved = resolveUserProfileImageUrl(api, rawUrl);
+  if (resolved != null) return resolved;
+  final id = userId?.trim();
+  if (id == null || id.isEmpty) return null;
+  return resolveUserProfileImageUrl(api, workspaceUserProfileImagePath(id));
+}
