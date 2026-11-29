@@ -9,12 +9,6 @@ import 'package:conduit_core/services/api_service.dart';
 import 'package:conduit_core/utils/debug_logger.dart';
 import 'package:conduit_core/utils/user_avatar_utils.dart';
 
-/// The server path of a user's profile picture. Open WebUI serves it to any
-/// verified user and falls back to a generated image, so it is safe to show
-/// for every person in an access list.
-String workspaceUserProfileImagePath(String userId) =>
-    '/api/v1/users/${Uri.encodeComponent(userId)}/profile/image';
-
 /// [preview] with an absolute picture URL on [api]'s server. User search and
 /// user info answers carry no picture field; the picture route stands in.
 WorkspacePrincipalPreview withWorkspaceUserPicture(

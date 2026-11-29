@@ -13,7 +13,7 @@ import 'package:conduit_core/services/api_service.dart';
 import '../../../core/utils/model_icon_utils.dart';
 
 import 'package:conduit_core/utils/user_avatar_utils.dart'
-    show resolveUserProfileImageUrl;
+    show resolveChannelMessageAvatarUrl;
 
 import '../../../shared/theme/theme_extensions.dart';
 import '../../../shared/widgets/chrome_gradient_fade.dart';
@@ -309,9 +309,10 @@ Widget _senderAvatar(ApiService? api, ChannelMessage message, double size) {
       label: messageDisplayName(message),
     );
   }
-  final imageUrl = resolveUserProfileImageUrl(
+  final imageUrl = resolveChannelMessageAvatarUrl(
     api,
-    message.user?.profileImageUrl,
+    rawUrl: message.user?.profileImageUrl,
+    userId: message.user?.id ?? message.userId,
   );
   if (message.isAppMessage) {
     return ChannelAppAvatar(size: size, imageUrl: imageUrl);
