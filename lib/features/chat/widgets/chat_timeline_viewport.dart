@@ -2148,7 +2148,7 @@ double estimateChatRowExtent({
   int imageCount = 0,
   int followUpCount = 0,
 }) {
-  // ponytail: flat per-kind terms plus body-text lines, as paseo does; code
+  // ponytail: flat per-kind terms plus body-text lines; code
   // blocks, tables, and markdown structure are not modelled. Refine only if
   // the thumb still drifts.
   final chrome = isUser ? 56.0 : 88.0;
