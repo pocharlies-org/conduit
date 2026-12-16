@@ -127,9 +127,6 @@ store-screenshots/
 google-services.json
 GoogleService-Info.plist
 
-# Local workspace metadata
-.paseo/
-
 # Keystore files
 *.keystore
 *.jks
