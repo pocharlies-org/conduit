@@ -419,14 +419,17 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
     authEpoch: _openAuthEpoch,
   );
 
-  /// Editing is on only for a single-page note known to be writable by the
-  /// account that opened it, until a save is refused.
-  bool get _readOnly =>
-      _writeRefused ||
-      _note == null ||
-      _hasPages ||
-      noteWriteAccess(_note!, accountId: _openUserId) !=
+  /// Whether the account may change the note at all: it is known to be
+  /// writable by whoever opened it and no save has been refused.
+  bool get _canWrite =>
+      !_writeRefused &&
+      _note != null &&
+      noteWriteAccess(_note!, accountId: _openUserId) ==
           NoteWriteAccess.allowed;
+
+  /// Title and body are edited here only on a single-page note; sharing and
+  /// deleting follow [_canWrite].
+  bool get _readOnly => !_canWrite || _hasPages;
 
   /// Several pages are edited on the web: the app's one text box holds the
   /// server's join of all of them.
@@ -1397,7 +1400,7 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
           materialIcon: Icons.copy_outlined,
         ),
       ),
-      if (_note != null && !_readOnly && canShareNote(ref, _note!))
+      if (_note != null && _canWrite && canShareNote(ref, _note!))
         AdaptivePopupMenuItem<String>(
           value: 'share',
           label: l10n.noteShare,
@@ -1415,7 +1418,7 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
         ),
       ),
       // The delete endpoint takes the same people as an edit.
-      if (!_readOnly)
+      if (_canWrite)
         AdaptivePopupMenuItem<String>(
           value: 'delete',
           label: l10n.delete,

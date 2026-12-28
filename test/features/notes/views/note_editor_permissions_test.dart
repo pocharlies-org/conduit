@@ -334,6 +334,31 @@ void main() {
     },
   );
 
+  testWidgets('a note with two pages is read here and edited on the web', (
+    tester,
+  ) async {
+    final note = _noteJson(writeAccess: true);
+    note['data'] = <String, dynamic>{
+      'content': {'md': 'original', 'html': '', 'json': null},
+      'pages': [
+        {'id': 'main'},
+        {'id': 'two'},
+      ],
+    };
+    await storeLocally(note);
+    await pumpEditor(tester, _DetailApi(detail: note));
+
+    expect(
+      tester.widget<FleatherEditor>(find.byType(FleatherEditor)).readOnly,
+      isTrue,
+    );
+    expect(find.text(l10n(tester).noteMultiPageNotice), findsOneWidget);
+    expect(find.text(l10n(tester).noteEditOnWeb), findsOneWidget);
+    typeInto(tester, 'sneaky ');
+    await letAutosaveRun(tester);
+    await expectNothingQueued();
+  });
+
   testWidgets('a read-only note names who shared it, with a lock', (
     tester,
   ) async {
