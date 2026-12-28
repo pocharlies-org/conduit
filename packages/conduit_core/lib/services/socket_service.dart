@@ -84,7 +84,6 @@ class SocketService {
   final Set<String> _backgroundLeaseHandlerIds = <String>{};
   Timer? _heartbeatTimer;
   Timer? _resumeReconnectWatchdogTimer;
-  bool _forcePollingFallback = false;
 
   /// Heartbeat interval matching OpenWebUI's 30-second interval.
   static const Duration _heartbeatInterval = Duration(seconds: 30);
@@ -664,16 +663,8 @@ class SocketService {
     );
   }
 
-  void _runPendingForcedConnectBestEffort({
-    bool forceEvenWithoutWaiter = false,
-    required String reason,
-  }) {
-    _runBestEffort(
-      () => _runPendingForcedConnect(
-        forceEvenWithoutWaiter: forceEvenWithoutWaiter,
-      ),
-      reason: reason,
-    );
+  void _runPendingForcedConnectBestEffort({required String reason}) {
+    _runBestEffort(_runPendingForcedConnect, reason: reason);
   }
 
   /// Applies interface reachability to Socket.IO itself, preventing its
@@ -804,20 +795,18 @@ class SocketService {
     } catch (_) {}
     final path = '/ws/socket.io';
 
-    final usePollingFallback = _forcePollingFallback;
-    final effectiveWebsocketOnly = websocketOnly && !usePollingFallback;
-    final usePollingOnly = !effectiveWebsocketOnly && !allowWebsocketUpgrade;
-    final transports = effectiveWebsocketOnly
+    final usePollingOnly = !websocketOnly && !allowWebsocketUpgrade;
+    final transports = websocketOnly
         ? const ['websocket']
         : usePollingOnly
         ? const ['polling']
         : const ['polling', 'websocket'];
 
     final builder = io.OptionBuilder()
-        // Transport selection switches between WebSocket-only and polling fallback
+        // Transport selection follows the server configuration
         .setTransports(transports)
-        .setRememberUpgrade(!effectiveWebsocketOnly && allowWebsocketUpgrade)
-        .setUpgrade(!effectiveWebsocketOnly && allowWebsocketUpgrade)
+        .setRememberUpgrade(!websocketOnly && allowWebsocketUpgrade)
+        .setUpgrade(!websocketOnly && allowWebsocketUpgrade)
         // Tune reconnect/backoff and timeouts
         // Keep eventual recovery, but let a persistently unavailable Socket.IO
         // endpoint cool down. Foreground and connectivity transitions still
@@ -852,23 +841,21 @@ class SocketService {
     }
   }
 
-  Future<void> _runPendingForcedConnect({
-    bool forceEvenWithoutWaiter = false,
-  }) async {
+  Future<void> _runPendingForcedConnect() async {
     final pending = _pendingForcedConnect;
-    if (pending == null && !forceEvenWithoutWaiter) return;
+    if (pending == null) return;
     _pendingForcedConnect = null;
 
     if (_disposed || !_mayMaintainTransport) {
-      if (pending != null && !pending.isCompleted) pending.complete();
+      if (!pending.isCompleted) pending.complete();
       return;
     }
 
     try {
       await connect(force: true);
-      if (pending != null && !pending.isCompleted) pending.complete();
+      if (!pending.isCompleted) pending.complete();
     } catch (error, stackTrace) {
-      if (pending != null && !pending.isCompleted) {
+      if (!pending.isCompleted) {
         pending.completeError(error, stackTrace);
       } else {
         // The best-effort wrapper observes this future. Without a waiter there
@@ -1238,10 +1225,6 @@ class SocketService {
   void _handleConnect(dynamic _) {
     _isConnecting = false;
 
-    // Reset polling fallback on successful connection - allows retrying
-    // WebSocket-only mode after conditions improve (fixes permanent fallback)
-    _forcePollingFallback = false;
-
     // The handshake can report success after a lifecycle or reachability gate
     // retired it. Re-check policy before authenticating, completing waiters, or
     // publishing the resume-reconnect signal; none of those consumers may
@@ -1313,9 +1296,6 @@ class SocketService {
     _isConnecting = false;
     _reconnectCount++;
 
-    // Reset polling fallback on successful reconnection
-    _forcePollingFallback = false;
-
     DebugLogger.log(
       'Socket reconnected',
       scope: 'socket',
@@ -1379,21 +1359,6 @@ class SocketService {
       data: {'serverUrl': serverConfig.url},
     );
 
-    // If WebSocket-only handshake fails, retry once with polling+websocket
-    // transports to avoid endless spinners (issue #172).
-    if (websocketOnly && !_forcePollingFallback) {
-      _forcePollingFallback = true;
-      DebugLogger.warning(
-        'WebSocket connect failed; retrying with polling fallback',
-        scope: 'socket',
-        data: {'reason': err?.toString()},
-      );
-      _runPendingForcedConnectBestEffort(
-        forceEvenWithoutWaiter: true,
-        reason: 'websocket-polling-fallback',
-      );
-      return;
-    }
     _runPendingForcedConnectBestEffort(reason: 'connect-error');
   }
 
