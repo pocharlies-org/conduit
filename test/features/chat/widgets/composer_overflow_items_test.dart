@@ -20,6 +20,8 @@ import 'package:conduit/l10n/app_localizations_en.dart';
 import 'package:conduit/l10n/conduit_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:conduit/shared/services/navigation_service.dart';
 import 'package:material_ui/material_ui.dart';
 
 const _serverModel = Model(id: 'server-model', name: 'Server');
@@ -32,6 +34,76 @@ const _toggleFilter = ToggleFilter(
 
 void main() {
   final l10n = AppLocalizationsEn();
+
+  testWidgets('an unauthorized connector says so and its row opens the web', (
+    tester,
+  ) async {
+    final connector = Tool.fromJson(const {
+      'id': 'server:mcp:drive',
+      'name': 'Drive',
+      'authenticated': false,
+    });
+    expect(Tool.fromJson(connector.toJson()).authenticated, isFalse);
+    final actionId = ComposerOverflowActionIds.tool(connector.id);
+
+    final material = buildComposerOverflowToolItems(
+      l10n: l10n,
+      availableTools: [connector],
+      selectedToolIds: [connector.id],
+    ).single;
+    final ios = buildIosKeyboardAttachmentActions(
+      l10n: l10n,
+      attachmentAvailability: const ComposerOverflowAttachmentAvailability(),
+      webSearchAvailable: false,
+      webSearchEnabled: false,
+      imageGenerationAvailable: false,
+      imageGenerationEnabled: false,
+      availableTools: [connector],
+      selectedToolIds: [connector.id],
+      availableFilters: const [],
+      selectedFilterIds: const [],
+    ).singleWhere((action) => action.id == actionId);
+    expect(material.subtitle, l10n.toolNeedsAuthorization);
+    expect(material.selected, isFalse);
+    expect(ios.subtitle, l10n.toolNeedsAuthorization);
+    expect(ios.selected, isFalse);
+
+    late WidgetRef ref;
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) => Consumer(
+            builder: (_, widgetRef, _) {
+              ref = widgetRef;
+              widgetRef.watch(toolsListProvider);
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+        GoRoute(path: Routes.web, builder: (_, _) => const Text('web shell')),
+      ],
+    );
+    NavigationService.attachRouter(router);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          toolsListProvider.overrideWith(() => _Tools([connector])),
+        ],
+        child: WidgetsApp.router(
+          color: const Color(0xFF000000),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    toggleComposerOverflowSelection(ref, actionId);
+    await tester.pumpAndSettle();
+
+    expect(find.text('web shell'), findsOneWidget);
+    expect(composerOverflowSelectionState(ref, actionId), isFalse);
+  });
 
   test('shared overflow items include selected model filters', () {
     final items = buildComposerOverflowItems(
@@ -1022,4 +1094,16 @@ class _BlockHolder extends Notifier<CodeInterpreterBlock?> {
   CodeInterpreterBlock? build() => _initial;
 
   set block(CodeInterpreterBlock? value) => state = value;
+}
+
+class _Tools extends ToolsList {
+  _Tools(this._tools);
+
+  final List<Tool> _tools;
+
+  @override
+  Future<List<Tool>> build() async => _tools;
+
+  @override
+  Future<void> refresh() async {}
 }

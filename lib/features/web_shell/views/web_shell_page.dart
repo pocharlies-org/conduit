@@ -18,10 +18,32 @@ bool webShellIsInternal(String candidate, String base) {
   return host != null && host.isNotEmpty && host == Uri.tryParse(base)?.host;
 }
 
+/// The only identity providers a sign-in may show inside the shell, which has
+/// no address bar. Exact hosts: other subdomains serve content of their own.
+const webShellSignInHosts = {'auth-next.e-dani.com'};
+
+/// Host of the identity provider of a sign-in under way, or null. A sign-in
+/// starts at an https URL of an allowed provider whose `redirect_uri` comes
+/// back to the instance.
+String? webShellSignInHost(String candidate, String base, String? current) {
+  if (webShellIsInternal(candidate, base)) return null;
+  final uri = Uri.tryParse(candidate);
+  if (uri == null || uri.scheme != 'https') return current;
+  final back = uri.queryParameters['redirect_uri'] ?? '';
+  final path = Uri.tryParse(back)?.path ?? '';
+  final returns = path.startsWith('/oauth/') || path.startsWith('/oauth2/');
+  return returns &&
+          webShellIsInternal(back, base) &&
+          webShellSignInHosts.contains(uri.host)
+      ? uri.host
+      : current;
+}
+
 /// The real Open WebUI web inside the app: it loads the current server with
 /// the app's own session (the `token` cookie carries the native JWT), so
 /// everything the web does works without a native port. Links to another host
-/// leave through the system browser instead of stranding the app.
+/// leave through the system browser instead of stranding the app, except the
+/// identity provider of a sign-in under way, which has to return here.
 class WebShellPage extends ConsumerStatefulWidget {
   const WebShellPage({super.key});
 
@@ -73,6 +95,8 @@ class _WebShellWebView extends StatefulWidget {
 }
 
 class _WebShellWebViewState extends State<_WebShellWebView> {
+  String? _signInHost;
+
   // shortcut: the session cookie is written when the shell opens; a JWT that
   // rotates while the shell stays open is picked up on the next open.
   Future<void> _prepareAndLoad(InAppWebViewController controller) async {
@@ -97,7 +121,13 @@ class _WebShellWebViewState extends State<_WebShellWebView> {
       shouldOverrideUrlLoading: (controller, action) async {
         final url = action.request.url;
         if (url == null) return NavigationActionPolicy.ALLOW;
-        if (webShellIsInternal(url.toString(), widget.baseUrl)) {
+        _signInHost = webShellSignInHost(
+          url.toString(),
+          widget.baseUrl,
+          _signInHost,
+        );
+        if (webShellIsInternal(url.toString(), widget.baseUrl) ||
+            (url.scheme == 'https' && url.host == _signInHost)) {
           return NavigationActionPolicy.ALLOW;
         }
         if (await canLaunchUrl(url)) {

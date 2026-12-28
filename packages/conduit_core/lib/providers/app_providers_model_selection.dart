@@ -144,7 +144,11 @@ final modelToolsAutoSelectionProvider = Provider<void>((ref) {
 
     void updateSelection(List<Tool> availableTools) {
       final validToolIds = modelToolIds
-          .where((id) => availableTools.any((tool) => tool.id == id))
+          .where(
+            (id) => availableTools.any(
+              (tool) => tool.id == id && tool.authenticated != false,
+            ),
+          )
           .toList();
 
       final currentSelection = ref.read(selectedToolIdsProvider);

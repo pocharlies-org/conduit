@@ -291,6 +291,7 @@
   "@noToolsAvailable": {
     "description": "Empty state shown when no tools are available in the composer overflow menu."
   },
+  "toolNeedsAuthorization": "Neautorizované. Autorizujte na webe.",
   "failedToLoadTools": "Nástroje sa nepodarilo načítať",
   "@failedToLoadTools": {
     "description": "Error shown when the composer overflow menu cannot load tools."

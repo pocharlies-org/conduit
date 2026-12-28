@@ -409,6 +409,7 @@
   "@noToolsAvailable": {
     "description": "Empty state shown when no tools are available in the composer overflow menu."
   },
+  "toolNeedsAuthorization": "Brak autoryzacji. Autoryzuj w przeglądarce.",
   "failedToLoadTools": "Nie udało się wczytać narzędzi",
   "@failedToLoadTools": {
     "description": "Error shown when the composer overflow menu cannot load tools."

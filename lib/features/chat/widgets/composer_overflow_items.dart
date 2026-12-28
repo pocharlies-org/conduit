@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:conduit/l10n/app_localizations.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +13,7 @@ import 'package:conduit_core/features/integrations/providers/personal_connection
 import 'package:conduit_core/features/tools/providers/tools_providers.dart';
 
 import 'package:conduit_core/features/chat/providers/chat_providers.dart';
+import '../../../shared/services/navigation_service.dart';
 
 class ComposerOverflowActionIds {
   const ComposerOverflowActionIds._();
@@ -171,6 +174,7 @@ List<ComposerOverflowItem> buildComposerOverflowItems({
       hasMessage: hasMessage,
     ),
     ...buildComposerOverflowToolItems(
+      l10n: l10n,
       availableTools: availableTools,
       selectedToolIds: selectedToolIds,
     ),
@@ -329,6 +333,7 @@ List<ComposerOverflowItem> buildComposerOverflowFeatureItems({
 }
 
 List<ComposerOverflowItem> buildComposerOverflowToolItems({
+  required AppLocalizations l10n,
   required List<Tool> availableTools,
   required List<String> selectedToolIds,
 }) {
@@ -341,11 +346,15 @@ List<ComposerOverflowItem> buildComposerOverflowToolItems({
         kind: ComposerOverflowItemKind.toggle,
         section: ComposerOverflowSection.tools,
         label: tool.name,
-        subtitle: composerOverflowToolDescription(tool),
+        subtitle: tool.authenticated == false
+            ? l10n.toolNeedsAuthorization
+            : composerOverflowToolDescription(tool),
         cupertinoIcon: composerOverflowToolCupertinoIcon(tool),
         materialIcon: composerOverflowToolMaterialIcon(tool),
         sfSymbol: composerOverflowToolSFSymbol(tool),
-        selected: selectedToolIdSet.contains(tool.id),
+        // An unauthorized connector is never on: tapping it opens the web.
+        selected:
+            tool.authenticated != false && selectedToolIdSet.contains(tool.id),
         dismissesKeyboard: false,
       ),
   ];
@@ -652,6 +661,13 @@ void setComposerOverflowSelection(
   }
 
   final current = List<String>.from(ref.read(selectedToolIdsProvider));
+  if (composerToolNeedsAuthorization(ref, toolId)) {
+    if (current.remove(toolId)) {
+      ref.read(selectedToolIdsProvider.notifier).set(current);
+    }
+    unawaited(_authorizeToolOnWeb(ref.read(toolsListProvider.notifier)));
+    return;
+  }
   final alreadySelected = current.contains(toolId);
 
   if (selected) {
@@ -663,6 +679,22 @@ void setComposerOverflowSelection(
   }
 
   ref.read(selectedToolIdsProvider.notifier).set(current);
+}
+
+/// Whether [toolId] is an OAuth connector this account has not authorized yet.
+bool composerToolNeedsAuthorization(WidgetRef ref, String toolId) =>
+    ref
+        .read(toolsListProvider)
+        .asData
+        ?.value
+        .any((tool) => tool.id == toolId && tool.authenticated == false) ??
+    false;
+
+/// Authorization happens in Open WebUI's own page; the list is read again on
+/// the way back so the row reflects it.
+Future<void> _authorizeToolOnWeb(ToolsList tools) async {
+  await NavigationService.router.push<void>(Routes.web);
+  await tools.refresh();
 }
 
 void toggleComposerOverflowSelection(WidgetRef ref, String actionId) {

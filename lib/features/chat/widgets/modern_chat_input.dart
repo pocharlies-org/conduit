@@ -856,6 +856,10 @@ class _ModernChatInputState extends ConsumerState<ModernChatInput>
           unawaited(_toggleNativeConnection(id));
           return;
         }
+        final toolId = ComposerOverflowActionIds.toolIdFrom(id);
+        if (toolId != null && composerToolNeedsAuthorization(ref, toolId)) {
+          unawaited(_hideNativeKeyboardAttachmentPanel());
+        }
         toggleComposerOverflowSelection(ref, id);
         return;
     }
@@ -3165,21 +3169,18 @@ class _ModernChatInputState extends ConsumerState<ModernChatInput>
           }
         }
         if (tool != null) {
-          final bool isSelected = selectedToolIds.contains(id);
+          final bool isSelected =
+              tool.authenticated != false && selectedToolIds.contains(id);
           final String label = tool.name;
           final IconData icon = Platform.isIOS
               ? CupertinoIcons.wrench
               : Icons.build;
 
-          void handleTap() {
-            final current = List<String>.from(selectedToolIds);
-            if (current.contains(id)) {
-              current.remove(id);
-            } else {
-              current.add(id);
-            }
-            ref.read(selectedToolIdsProvider.notifier).set(current);
-          }
+          void handleTap() => setComposerOverflowSelection(
+            ref,
+            actionId: ComposerOverflowActionIds.tool(id),
+            selected: !isSelected,
+          );
 
           quickPills.add(
             _buildPillButton(

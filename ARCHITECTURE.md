@@ -1,0 +1,38 @@
+# conduit (openChat)
+
+## Producto y clientes
+Chat de la casa sobre Open WebUI (chat.e-dani.com). Clientes: web Open WebUI (Svelte, `dgx-infra/k8s/apps/chat`),
+este repo (Flutter, iOS/iPad y Android; bundle `com.morenoibanez.chat`), `openwebui-ios` (SwiftUI, sin uso).
+Base compartida: API del servidor (`/api/v1/*`, `tool_server.connections`). Se comparte el criterio, no el código.
+
+## Dependencias
+- Consume: REST, SSE y socket.io de Open WebUI (versión: `ARG OPEN_WEBUI_VERSION` de `dgx-infra/k8s/apps/chat/Dockerfile`,
+  se actualiza sola; `openwebui-src/` puede ir por detrás y no sirve para saber qué tiene el servidor); OIDC PKCE
+  (OWU-134; el canje de token solo admite usuarios del grupo `/edani-users`); ruta bearer `/api/*` (`dgx-infra`
+  `ingressroute.yaml`, OWU-95). También admite servidores OpenAI compatibles, Ollama y Hermes.
+- Upstream `cogwheel0/conduit` (fork). Submódulos en `third_party/`; `openwebui-src/` solo como referencia.
+- Dependen de él: `dgx-infra/k8s/apps/chat/aasa.yaml` (equipo y bundle: cambian a la vez).
+
+## Stack
+Flutter >=3.47, Dart >=3.13, pub workspace (`conduit_core`, `conduit_markdown`, `conduit_theme`, `conduit_home`),
+Riverpod 3.4 con codegen, go_router 18, dio 5, drift, freezed, pigeon (`pigeons/`), material_ui y cupertino_ui.
+
+## Componentes compartidos
+- Filas del compositor: `lib/features/chat/widgets/composer_overflow_items.dart` (menú Material y panel iOS).
+- Herramientas del servidor: `ToolsList` y `Tool` en `conduit_core`. Las conexiones y su permiso los define el servidor.
+- Conexiones personales: `conduit_core/lib/features/integrations`, `lib/features/integrations`.
+- Lo que la app no tiene nativo: `WebShellPage` (`Routes.web`, OWU-144).
+
+## Cómo se construye
+Lógica sin UI en `conduit_core` (Riverpod sin Flutter); UI en `lib/features/<área>`; textos en todos los `lib/l10n/app_*.arb`.
+
+## Tests
+`git submodule update --init --recursive --depth 1 third_party/katex third_party/mermaid`, `flutter pub get`,
+`dart run build_runner build` (raíz y paquetes), `flutter analyze --no-fatal-warnings --no-fatal-infos`,
+`dart run tool/run_test_shards.dart`, `dart test` y `dart analyze --fatal-infos` en core, markdown y theme,
+`dart tool/platform_ui_lint.dart --base-ref origin/main`, `dart run tool/check_package_boundaries.dart`,
+`dart run tool/verify_arb_descriptions.dart`, `dart run tool/validate_arb_locales.dart`.
+
+## CI, entrega y trampas
+Tronco `main`; no se despliega en el clúster. `ci.yml` y `release.yml` están saltados en el fork (INFRA-1218):
+la evidencia se pega en la PR. No hay publicación automática a TestFlight. Cada divergencia encarece traer upstream.

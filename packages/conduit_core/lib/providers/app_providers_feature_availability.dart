@@ -205,9 +205,10 @@ bool _modelSupportsFeature(Model? model, String featureKey) {
   return true;
 }
 
-final imageGenerationAvailableProvider = Provider<bool>((ref) {
-  // Rebuilds with the model even though the answer ignores it.
-  ref.watch(selectedModelProvider);
+/// The server's image generation switch for this account, whatever the chat
+/// model: what "Create image" and the Images playground, which call the images
+/// API directly, depend on.
+final imageGenerationServerAvailableProvider = Provider<bool>((ref) {
   final perms = ref.watch(userPermissionsProvider);
   return perms.maybeWhen(
     data: (data) {
@@ -227,11 +228,21 @@ final imageGenerationAvailableProvider = Provider<bool>((ref) {
   );
 });
 
+/// Image generation inside a chat reply, which the selected model can turn
+/// off, as with web search.
+final imageGenerationAvailableProvider = Provider<bool>((ref) {
+  return _modelSupportsFeature(
+        ref.watch(selectedModelProvider),
+        'image_generation',
+      ) &&
+      ref.watch(imageGenerationServerAvailableProvider);
+});
+
 /// The Images playground, which Open WebUI's own page serves only to admins:
 /// everyone else is sent home. The app applies the same rule on top of the
 /// server's image generation switch.
 final imagesPlaygroundAvailableProvider = Provider<bool>((ref) {
-  return ref.watch(imageGenerationAvailableProvider) &&
+  return ref.watch(imageGenerationServerAvailableProvider) &&
       ref.watch(currentUserProvider2)?.role == 'admin';
 });
 
