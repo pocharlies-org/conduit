@@ -74,10 +74,9 @@ final class OwuiOidc {
 
   /// Swaps the edani access token for the Open WebUI JWT the API accepts.
   ///
-  /// The edani token travels only here, in the body. A 400/401/403 means the
-  /// server will not accept it (unknown account, revoked, out of the 10/60 s
-  /// rate limit): the caller sends the person back to the login instead of
-  /// retrying blind.
+  /// The edani token travels only here, in the body. 401 and 403 refuse the
+  /// account. 400 also asks to pick an account but is not final, because it is
+  /// the answer to a server failure against Keycloak too.
   Future<String> exchangeForOwuiJwt(String accessToken) async {
     // A transport failure propagates as a DioException: it is not a verdict on
     // the token, and callers must not treat it as one.
@@ -90,12 +89,14 @@ final class OwuiOidc {
       ),
     );
     final status = response.statusCode ?? 0;
-    // 400 is Open WebUI's answer to a token it will not take: introspection
-    // reports an account outside the client's audience as inactive.
+    // 400 is Open WebUI's answer to a token it will not take (introspection
+    // reports an account outside the client's audience as inactive) and also
+    // to its own failed call to Keycloak.
     if (status == 400 || status == 401 || status == 403) {
-      throw const OwuiLoginException(
+      throw OwuiLoginException(
         'token exchange refused',
         accountRefused: true,
+        keepsRefreshToken: status == 400,
       );
     }
     if (status < 200 || status >= 300) {
