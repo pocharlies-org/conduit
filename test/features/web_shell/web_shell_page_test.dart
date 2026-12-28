@@ -1,4 +1,9 @@
 import 'package:checks/checks.dart';
+import 'package:conduit/platform/flutter_key_value_store.dart';
+import 'package:conduit_core/models/server_config.dart';
+import 'package:conduit_core/persistence/persistence_keys.dart';
+import 'package:conduit_core/persistence/preferences_store.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:conduit_core/providers/app_providers.dart';
 import 'package:conduit_core/ports/cookie_jar_port.dart';
 import 'package:conduit_core/providers/host_ports.dart';
@@ -33,9 +38,59 @@ class _WebViewPlatform extends InAppWebViewPlatform {
   }
 }
 
-class _FailedPurge extends NullCookieJarPort {
+class _CookieJar extends NullCookieJarPort {
+  _CookieJar({this.purges = true});
+
+  final bool purges;
+  int cleared = 0;
+
   @override
-  Future<bool> completePendingClear() async => false;
+  Future<bool> clearAll() async {
+    cleared++;
+    return purges;
+  }
+}
+
+/// Opens the shell on [account], with the web session last held by [owner].
+Future<_WebViewPlatform> _open(
+  WidgetTester tester,
+  _CookieJar jar, {
+  String? owner,
+  String account = 'b',
+}) async {
+  SharedPreferences.setMockInitialValues({
+    PreferenceKeys.webShellSessionOwner: ?owner,
+  });
+  PreferencesStore.debugOverride(await FlutterKeyValueStore.load());
+  addTearDown(PreferencesStore.debugReset);
+  final platform = _WebViewPlatform();
+  InAppWebViewPlatform.instance = platform;
+  debugIsWebViewSupportedOverride = true;
+  addTearDown(() => debugIsWebViewSupportedOverride = null);
+
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        apiServiceProvider.overrideWith((ref) => _Api()),
+        activeServerProvider.overrideWith(
+          (ref) async => ServerConfig(
+            id: account,
+            name: account,
+            url: 'https://chat.example',
+          ),
+        ),
+        cookieJarProvider.overrideWithValue(jar),
+      ],
+      child: MaterialApp(
+        theme: AppTheme.light(TweakcnThemes.t3Chat),
+        localizationsDelegates: conduitLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const WebShellPage(),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return platform;
 }
 
 class _WebView extends PlatformInAppWebViewWidget {
@@ -56,23 +111,7 @@ void main() {
   testWidgets('the shell hands the page no credential of the app', (
     tester,
   ) async {
-    final platform = _WebViewPlatform();
-    InAppWebViewPlatform.instance = platform;
-    debugIsWebViewSupportedOverride = true;
-    addTearDown(() => debugIsWebViewSupportedOverride = null);
-
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [apiServiceProvider.overrideWith((ref) => _Api())],
-        child: MaterialApp(
-          theme: AppTheme.light(TweakcnThemes.t3Chat),
-          localizationsDelegates: conduitLocalizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: const WebShellPage(),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
+    final platform = await _open(tester, _CookieJar());
 
     final params = platform.params!;
     final request = params.initialUrlRequest!;
@@ -125,31 +164,38 @@ void main() {
     ).isNull();
   });
 
+  testWidgets('the web session of another account is purged first', (
+    tester,
+  ) async {
+    final jar = _CookieJar();
+    final platform = await _open(tester, jar, owner: 'a');
+
+    check(jar.cleared).equals(1);
+    check(platform.params).isNotNull();
+    check(PreferencesStore.getString(PreferenceKeys.webShellSessionOwner))
+        .equals('b');
+  });
+
+  testWidgets('the account keeps its own web session', (tester) async {
+    final jar = _CookieJar();
+    final platform = await _open(tester, jar, owner: 'b');
+
+    check(jar.cleared).equals(0);
+    check(platform.params).isNotNull();
+  });
+
   testWidgets('the page stays closed while another session is not purged', (
     tester,
   ) async {
-    final platform = _WebViewPlatform();
-    InAppWebViewPlatform.instance = platform;
-    debugIsWebViewSupportedOverride = true;
-    addTearDown(() => debugIsWebViewSupportedOverride = null);
-
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          apiServiceProvider.overrideWith((ref) => _Api()),
-          cookieJarProvider.overrideWithValue(_FailedPurge()),
-        ],
-        child: MaterialApp(
-          theme: AppTheme.light(TweakcnThemes.t3Chat),
-          localizationsDelegates: conduitLocalizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: const WebShellPage(),
-        ),
-      ),
+    final platform = await _open(
+      tester,
+      _CookieJar(purges: false),
+      owner: 'a',
     );
-    await tester.pumpAndSettle();
 
     check(platform.params).isNull();
+    check(PreferencesStore.getString(PreferenceKeys.webShellSessionOwner))
+        .equals('a');
     expect(find.text('Something went wrong. Please try again.'), findsOneWidget);
   });
 

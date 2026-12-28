@@ -1,5 +1,8 @@
+import 'package:conduit_core/persistence/persistence_keys.dart';
+import 'package:conduit_core/persistence/preferences_store.dart';
 import 'package:conduit_core/providers/app_providers.dart';
 import 'package:conduit_core/providers/host_ports.dart';
+import 'package:conduit_core/utils/debug_logger.dart';
 import 'package:conduit/l10n/app_localizations.dart';
 import 'package:conduit/platform/webview_cookie_helper.dart';
 import 'package:conduit/shared/widgets/conduit_components.dart';
@@ -102,11 +105,32 @@ class _WebShellWebView extends ConsumerStatefulWidget {
 class _WebShellWebViewState extends ConsumerState<_WebShellWebView> {
   String? _signInHost;
 
-  /// The page must not load while the session of an account left behind is
-  /// still being purged, or after that purge failed.
-  late final Future<bool> _cleared = ref
-      .read(cookieJarProvider)
-      .completePendingClear();
+  late final Future<bool> _cleared = _claimWebSession();
+
+  /// The web session belongs to the account that opened it: any other one,
+  /// however it became active, starts from an empty store. The page must not
+  /// load while a purge is under way, or after one failed.
+  Future<bool> _claimWebSession() async {
+    final jar = ref.read(cookieJarProvider);
+    try {
+      final account = (await ref.read(activeServerProvider.future))?.id;
+      if (account == null) return false;
+      final owner = PreferencesStore.getString(
+        PreferenceKeys.webShellSessionOwner,
+      );
+      if (owner == account) return await jar.completePendingClear();
+      if (!await jar.clearAll()) return false;
+      await PreferencesStore.put(PreferenceKeys.webShellSessionOwner, account);
+      return true;
+    } catch (error) {
+      DebugLogger.warning(
+        'web-shell-session-claim-failed',
+        scope: 'web-shell',
+        data: {'errorType': error.runtimeType.toString()},
+      );
+      return false;
+    }
+  }
 
   @override
   Widget build(BuildContext context) => FutureBuilder<bool>(

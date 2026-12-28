@@ -13,6 +13,8 @@ import '../../../platform/webview_cookie_helper.dart';
 
 import 'package:conduit_core/auth/webview_origin.dart';
 import 'package:conduit_core/models/server_config.dart';
+import 'package:conduit_core/persistence/persistence_keys.dart';
+import 'package:conduit_core/persistence/preferences_store.dart';
 
 import 'package:conduit_core/providers/app_providers.dart';
 
@@ -92,6 +94,9 @@ Future<bool> prepareFreshSsoWebViewSession({
   Future<bool> Function()? clearCookies,
   Future<bool> Function()? clearWebsiteData,
 }) async {
+  // Whoever signs in next, the embedded web's session is no longer known to be
+  // the account's.
+  await PreferencesStore.remove(PreferenceKeys.webShellSessionOwner);
   final cookiesCleared =
       await (clearCookies ?? WebViewCookieHelper.clearCookies)();
   final websiteDataCleared =
