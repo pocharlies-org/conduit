@@ -2,6 +2,7 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:share_plus/share_plus.dart';
 
 import 'package:conduit_core/utils/debug_logger.dart';
 
@@ -94,6 +95,20 @@ class NativeImageViewerBridge {
         data: {'count': files.length},
       );
       return false;
+    }
+  }
+
+  /// Shows any downloaded file where the platform can (Quick Look renders
+  /// xlsx, pptx, docx and PDF on iOS) and falls back to the share sheet.
+  Future<void> presentOrShare(String path, {required String title}) async {
+    final presented = await present(
+      files: [NativeImageFile(path: path, title: title)],
+      initialIndex: 0,
+    );
+    if (!presented) {
+      await SharePlus.instance.share(
+        ShareParams(files: [XFile(path, name: title)]),
+      );
     }
   }
 

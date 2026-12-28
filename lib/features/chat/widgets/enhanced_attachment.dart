@@ -136,16 +136,13 @@ class _EnhancedAttachmentState extends ConsumerState<EnhancedAttachment> {
     );
   }
 
-  /// Shows the file in the app where the platform can (Quick Look renders
-  /// xlsx, pptx, docx and PDF on iOS) and falls back to the share sheet.
   Future<void> _openFile() async {
     final path = await _ensureLocalFile();
     if (path == null) return;
-    final presented = await NativeImageViewerBridge.instance.present(
-      files: [NativeImageFile(path: path, title: _filename)],
-      initialIndex: 0,
+    await NativeImageViewerBridge.instance.presentOrShare(
+      path,
+      title: _filename,
     );
-    if (!presented) await _shareFile();
   }
 
   String _fileIconFor(String filename) {

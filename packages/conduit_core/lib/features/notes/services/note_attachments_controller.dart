@@ -13,7 +13,10 @@ import 'package:conduit_core/database/mappers/note_mapper.dart';
 import 'package:conduit_core/features/auth/providers/unified_auth_providers.dart';
 import 'package:conduit_core/features/notes/providers/notes_providers.dart';
 import 'package:conduit_core/features/notes/services/audio_recording_service.dart';
+import 'package:conduit_core/features/notes/services/deleted_note_draft_recovery.dart';
 import 'package:conduit_core/features/notes/services/note_audio_upload_service.dart';
+import 'package:conduit_core/features/notes/utils/note_access.dart';
+import 'package:conduit_core/features/notes/utils/note_attachment_links.dart';
 import 'package:conduit_core/features/notes/utils/note_persistence.dart';
 import 'package:conduit_core/models/file_info.dart';
 import 'package:conduit_core/models/note.dart';
@@ -24,7 +27,7 @@ import 'package:conduit_core/sync/chat_locks.dart';
 import 'package:conduit_core/sync/sync_engine.dart';
 import 'package:conduit_core/utils/debug_logger.dart';
 
-/// What the editor tells the user about a recording, for it to word.
+/// What the editor tells the user about an attachment, for it to word.
 enum NoteAudioNotice {
   /// The upload finished and the recording is attached to the note.
   recordingSaved,
@@ -35,11 +38,21 @@ enum NoteAudioNotice {
   /// A pending recording was removed.
   removed,
 
+  /// A picked file finished uploading and is attached to the note.
+  fileSaved,
+
+  /// A picked file could not be uploaded or attached.
+  fileUploadFailed,
+
   /// Something else failed (removing a recording).
   error,
 }
 
-/// The recordings of one open note: staged to durable storage, uploaded to
+/// A change the controller made to a note's markdown, for the editor to make
+/// to the text it holds too.
+typedef NoteMarkdownEdit = String Function(String markdown);
+
+/// The attachments of one open note. Recordings are staged to durable storage, uploaded to
 /// the server and attached to the note, surviving a lost connection, a closed
 /// page and a process death, and rebound to a recovered note when the server
 /// deleted the original.
@@ -47,7 +60,8 @@ enum NoteAudioNotice {
 /// This is the editor's logic, moved out of the Flutter page so it is tested
 /// without widgets. The page owns the widgets: it mirrors
 /// [pending], [isUploading] and [isInFlight] on [onChanged], words the
-/// [onNotice]s, and takes the note [onNoteUpdated] hands back.
+/// [onNotice]s, and takes the note [onNoteUpdated] hands back, applying the
+/// [NoteMarkdownEdit] to its text: the note's content links its attachments.
 class NoteAttachmentsController {
   NoteAttachmentsController({
     required ProviderContainer container,
@@ -55,7 +69,7 @@ class NoteAttachmentsController {
     required String noteId,
     required Note? Function() currentNote,
     required String Function() resolvedTitle,
-    required void Function(Note note) onNoteUpdated,
+    required void Function(Note note, NoteMarkdownEdit edit) onNoteUpdated,
     required void Function() onChanged,
     required void Function(NoteAudioNotice notice) onNotice,
   }) : _container = container,
@@ -72,7 +86,7 @@ class NoteAttachmentsController {
   final String _noteId;
   final Note? Function() _currentNote;
   final String Function() _resolvedTitle;
-  final void Function(Note note) _onNoteUpdated;
+  final void Function(Note note, NoteMarkdownEdit edit) _onNoteUpdated;
   final void Function() _onChanged;
   final void Function(NoteAudioNotice notice) _onNotice;
 
@@ -86,6 +100,7 @@ class NoteAttachmentsController {
   bool _isUploading = false;
   bool _disposed = false;
   CancelToken? _activeCancelToken;
+  CancelToken? _activeFileCancelToken;
   ProviderSubscription<ConnectivityStatus>? _connectivitySubscription;
   ProviderSubscription<Object>? _authEpochSubscription;
 
@@ -93,8 +108,8 @@ class NoteAttachmentsController {
   List<PendingNoteAudioUpload> get pending =>
       List<PendingNoteAudioUpload>.unmodifiable(_pending);
 
-  /// Whether the upload queue is being drained.
-  bool get isUploading => _isUploading;
+  /// Whether the upload queue is being drained or a picked file is uploading.
+  bool get isUploading => _isUploading || _activeFileCancelToken != null;
 
   /// Whether [id] is uploading, attaching or being removed right now.
   bool isInFlight(String id) => _inFlight.contains(id);
@@ -116,6 +131,7 @@ class NoteAttachmentsController {
       (previous, next) {
         _activeCancelToken?.cancel('Authentication session changed.');
         _activeCancelToken = null;
+        _activeFileCancelToken?.cancel('Authentication session changed.');
         _queued.clear();
         _feedbackIds.clear();
         _inFlight.clear();
@@ -133,6 +149,7 @@ class NoteAttachmentsController {
     _disposed = true;
     _connectivitySubscription?.close();
     _authEpochSubscription?.close();
+    _activeFileCancelToken?.cancel('Note editor disposed.');
     _activeCancelToken?.cancel('Note editor disposed.');
     _activeCancelToken = null;
   }
@@ -408,8 +425,7 @@ class NoteAttachmentsController {
           );
         },
         attach: (PendingNoteAudioUpload item, String fileId) => _attach(
-          item,
-          fileId,
+          noteAudioAttachment(item, fileId),
           api: api,
           db: db,
           authEpoch: authEpoch,
@@ -496,25 +512,39 @@ class NoteAttachmentsController {
     }
   }
 
-  /// Removes an attachment the server already holds from the note's files.
-  /// Returns the stored note, or null when it could not be persisted or the
-  /// session changed.
+  /// Removes an attachment the server already holds: its link in the note's
+  /// text, and its entry in the files an older server keeps. Returns the
+  /// stored note, or null when it could not be persisted or the session
+  /// changed.
   Future<Note?> removeAttachedFile(String? fileId) async {
     final Note? note = _currentNote();
-    if (note == null) return null;
+    if (note == null || fileId == null) return null;
     final ApiService? api = _container.read(apiServiceProvider);
     final AppDatabase? db = _container.read(appDatabaseProvider);
     if (api == null && db == null) return null;
     // The session is more than the API and database objects, which can stay
     // the same while the account changes underneath them.
     final Object authEpoch = _container.read(openWebUiAuthSessionEpochProvider);
+    String edit(String markdown) => removeNoteFileLink(markdown, fileId);
 
-    List<Map<String, dynamic>> without(List<Map<String, dynamic>> files) =>
-        files
-            .where((Map<String, dynamic> f) => f['id']?.toString() != fileId)
-            .toList();
-    final List<Map<String, dynamic>> currentFiles =
-        note.data.files ?? <Map<String, dynamic>>[];
+    // The patch is built from the row as it is inside the note lock, so an
+    // attachment added since [note] was read (a recording finishing, a pull)
+    // is kept rather than overwritten.
+    Map<String, dynamic> patch(Map<String, dynamic> existing) {
+      final Object? content = existing['content'];
+      final String markdown = content is Map
+          ? content['md']?.toString() ?? ''
+          : '';
+      final Object? files = existing['files'];
+      return <String, dynamic>{
+        if (edit(markdown) != markdown) ...noteContentData(edit(markdown)),
+        if (files is List && files.isNotEmpty)
+          'files': files
+              .where((f) => f is! Map || f['id']?.toString() != fileId)
+              .toList(),
+      };
+    }
+
     final Note? updated = await persistNoteUpdate(
       _container,
       noteId: _noteId,
@@ -523,30 +553,71 @@ class NoteAttachmentsController {
       db: db,
       title: _resolvedTitle(),
       authEpoch: authEpoch,
-      data: <String, dynamic>{'files': without(currentFiles)},
-      // With a database the list is filtered from the stored row inside the
-      // note lock, so an attachment added since [note] was read (a recording
-      // finishing, a pull) is kept rather than overwritten.
-      dataFrom: (Map<String, dynamic> existing) {
-        final Object? raw = existing['files'];
-        return <String, dynamic>{
-          'files': without(
-            raw is List
-                ? raw
-                      .whereType<Map>()
-                      .map((Map file) => Map<String, dynamic>.from(file))
-                      .toList()
-                : <Map<String, dynamic>>[],
-          ),
-        };
-      },
+      data: db != null
+          ? const <String, dynamic>{}
+          : patch(<String, dynamic>{
+              'content': <String, dynamic>{'md': note.markdownContent},
+              'files': note.data.files,
+            }),
+      dataFrom: db != null ? patch : null,
       isStillOpen: () => !_disposed,
     );
     if (updated == null ||
         !_isCurrent(api: api, db: db, authEpoch: authEpoch)) {
       return null;
     }
+    _onNoteUpdated(updated, edit);
     return updated;
+  }
+
+  /// Uploads [file] and attaches it to the note as [name]. Unlike a
+  /// recording, which exists nowhere else, a picked file is not staged: a
+  /// failure is reported and the user picks it again.
+  Future<bool> attachFile(File file, String name) async {
+    final Note? note = _currentNote();
+    final ApiService? api = _container.read(apiServiceProvider);
+    final AppDatabase? db = _container.read(appDatabaseProvider);
+    final Object authEpoch = _container.read(openWebUiAuthSessionEpochProvider);
+    if (note == null || api == null || _scope() == null) {
+      _onNotice(NoteAudioNotice.fileUploadFailed);
+      return false;
+    }
+    final ApiAuthSnapshot authSnapshot = api.captureAuthSnapshot();
+    final CancelToken cancelToken = CancelToken();
+    _activeFileCancelToken = cancelToken;
+    _notify();
+    try {
+      final String fileId = await api.uploadFile(
+        file.path,
+        name,
+        cancelToken: cancelToken,
+        authSnapshot: authSnapshot,
+      );
+      await _attach(
+        <String, dynamic>{'type': 'file', 'id': fileId, 'name': name},
+        api: api,
+        db: db,
+        authEpoch: authEpoch,
+        authSnapshot: authSnapshot,
+        cancelToken: cancelToken,
+      );
+      if (!_disposed) _onNotice(NoteAudioNotice.fileSaved);
+      return true;
+    } catch (error, stackTrace) {
+      DebugLogger.error(
+        'note-file-attach-failed',
+        scope: 'notes/files',
+        stackTrace: stackTrace,
+        data: {'errorType': error.runtimeType.toString()},
+      );
+      if (_isCurrent(api: api, db: db, authEpoch: authEpoch)) {
+        _onNotice(NoteAudioNotice.fileUploadFailed);
+      }
+      return false;
+    } finally {
+      _activeFileCancelToken = null;
+      _notify();
+    }
   }
 
   /// Idempotently appends one attachment using the newest local note row.
@@ -560,7 +631,7 @@ class NoteAttachmentsController {
     required Map<String, dynamic> attachment,
     required bool Function() canCommit,
   }) async {
-    // The account the recording was attached under, taken before the first
+    // The account the attachment was made under, taken before the first
     // await; `canCommit` below fences the epoch it belongs to.
     final String? accountId = _container.read(currentUserProvider2)?.id;
     final String resolvedId = await db.notesDao.resolveNoteRemapTarget(id);
@@ -584,24 +655,25 @@ class NoteAttachmentsController {
       final Map<String, dynamic> existingData = decodeNoteData(
         existingRow.data,
       );
-      final Object? rawFiles = existingData['files'];
-      final List<Map<String, dynamic>> files = rawFiles is List
-          ? rawFiles
-                .whereType<Map>()
-                .map((Map file) => Map<String, dynamic>.from(file))
-                .toList(growable: true)
-          : <Map<String, dynamic>>[];
-      if (noteHasAttachment(files, attachment) || !canCommit()) return;
+      // With several pages the content is the server's join of them and is
+      // never sent back, so a link written there would be lost.
+      final Object? pages = existingData['pages'];
+      if (pages is List && pages.length > 1) {
+        throw NoteWriteDeniedException(resolvedId, pageCount: pages.length);
+      }
+      final Object? content = existingData['content'];
+      final String markdown = content is Map
+          ? content['md']?.toString() ?? ''
+          : '';
+      final String edited = _linked(attachment)(markdown);
+      if (edited == markdown || !canCommit()) return;
 
       await db.notesDao.updateNoteWithOutbox(
         resolvedId,
         data: Value(
           jsonEncode(<String, dynamic>{
             ...existingData,
-            'files': <Map<String, dynamic>>[
-              ...files,
-              Map<String, dynamic>.from(attachment),
-            ],
+            ...noteContentData(edited),
           }),
         ),
         localUpdatedAtNs: DateTime.now().microsecondsSinceEpoch * 1000,
@@ -628,9 +700,15 @@ class NoteAttachmentsController {
     }
   }
 
+  static NoteMarkdownEdit _linked(Map<String, dynamic> attachment) =>
+      (String markdown) => appendNoteFileLink(
+        markdown,
+        id: attachment['id'] as String,
+        name: attachment['name'] as String,
+      );
+
   Future<void> _attach(
-    PendingNoteAudioUpload item,
-    String fileId, {
+    Map<String, dynamic> attachment, {
     required Object? api,
     required AppDatabase? db,
     required Object authEpoch,
@@ -642,8 +720,7 @@ class NoteAttachmentsController {
     }
     final Note? note = _currentNote();
     if (note == null) throw StateError('The note is no longer available');
-
-    final Map<String, dynamic> attachment = noteAudioAttachment(item, fileId);
+    final NoteMarkdownEdit edit = _linked(attachment);
 
     Note? updatedNote;
     if (db != null) {
@@ -654,9 +731,8 @@ class NoteAttachmentsController {
         canCommit: () => _isCurrent(api: api, db: db, authEpoch: authEpoch),
       );
     } else {
-      final List<Map<String, dynamic>> currentFiles =
-          note.data.files ?? <Map<String, dynamic>>[];
-      if (noteHasAttachment(currentFiles, attachment)) return;
+      final String edited = edit(note.markdownContent);
+      if (edited == note.markdownContent) return;
       updatedNote = await persistNoteUpdate(
         _container,
         noteId: _noteId,
@@ -664,9 +740,7 @@ class NoteAttachmentsController {
         api: api,
         db: db,
         title: _resolvedTitle(),
-        data: <String, dynamic>{
-          'files': <Map<String, dynamic>>[...currentFiles, attachment],
-        },
+        data: noteContentData(edited),
         authEpoch: authEpoch,
         authSnapshot: authSnapshot,
         cancelToken: cancelToken,
@@ -674,7 +748,7 @@ class NoteAttachmentsController {
       );
     }
     if (updatedNote == null) {
-      throw StateError('The recording could not be attached to the note');
+      throw StateError('The file could not be attached to the note');
     }
     if (!_isCurrent(api: api, db: db, authEpoch: authEpoch)) {
       throw StateError('The active note session changed');
@@ -683,7 +757,7 @@ class NoteAttachmentsController {
     if (updatedNote.id != _noteId) {
       _container.invalidate(noteByIdProvider(updatedNote.id));
     }
-    _onNoteUpdated(updatedNote);
+    _onNoteUpdated(updatedNote, edit);
   }
 
   void _applyChange(String id, PendingNoteAudioUpload? updated) {
@@ -851,36 +925,9 @@ String? uploadedNoteAudioFileId(
   return matches.isEmpty ? null : matches.first.id;
 }
 
-/// The note `files` entry for an uploaded recording. Device-local paths never
-/// enter NoteData: only the server attachment descriptor is synced, keyed by
-/// the durable upload id for replay dedupe.
+/// The attachment an uploaded recording is linked as. Device-local paths
+/// never enter the note: only the server file id and its name do.
 Map<String, dynamic> noteAudioAttachment(
   PendingNoteAudioUpload item,
   String fileId,
-) => <String, dynamic>{
-  'type': 'file',
-  'file': '',
-  'id': fileId,
-  'url': fileId,
-  'name': item.fileName,
-  'collection_name': '',
-  'status': 'uploaded',
-  'size': item.fileSize,
-  'error': '',
-  'itemId': item.id,
-};
-
-/// Whether [files] already holds [attachment], by server file id or by the
-/// upload id it was attached under.
-bool noteHasAttachment(
-  Iterable<Map<String, dynamic>> files,
-  Map<String, dynamic> attachment,
-) {
-  final String? fileId = attachment['id']?.toString();
-  final String? itemId = attachment['itemId']?.toString();
-  return files.any(
-    (Map<String, dynamic> file) =>
-        (fileId != null && file['id']?.toString() == fileId) ||
-        (itemId != null && file['itemId']?.toString() == itemId),
-  );
-}
+) => <String, dynamic>{'type': 'file', 'id': fileId, 'name': item.fileName};

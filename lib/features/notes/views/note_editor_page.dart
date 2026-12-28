@@ -73,6 +73,15 @@ import '../utils/note_document_codec.dart';
 import '../widgets/audio_player_dialog.dart';
 import '../widgets/audio_recording_overlay.dart';
 import '../widgets/note_file_attachment.dart';
+
+import 'package:conduit/core/services/remote_file_download.dart';
+import 'package:conduit/features/chat/services/native_image_viewer_bridge.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:collection/collection.dart';
+import 'package:conduit/shared/utils/external_link_launcher.dart';
+import 'package:conduit_core/features/notes/utils/note_attachment_links.dart';
+
+import '../../../shared/utils/file_type_utils.dart';
 import '../widgets/note_floating_actions.dart';
 
 /// Builds the rich-note editor theme from Conduit's semantic color tokens.
@@ -177,7 +186,11 @@ FleatherThemeData buildNoteEditorFleatherTheme(BuildContext context) {
 class NoteEditorPage extends ConsumerStatefulWidget {
   final String noteId;
 
-  const NoteEditorPage({super.key, required this.noteId});
+  /// Stands in for the platform file picker in tests.
+  @visibleForTesting
+  final Future<({String path, String name})?> Function()? pickFile;
+
+  const NoteEditorPage({super.key, required this.noteId, this.pickFile});
 
   @override
   ConsumerState<NoteEditorPage> createState() => _NoteEditorPageState();
@@ -250,6 +263,9 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
   // normalisation.
   String _savedMarkdown = '';
 
+  /// The attached file being downloaded to be opened.
+  String? _openingFileId;
+
   static final _whitespacePattern = RegExp(r'\s+');
   int _cachedWordCount = 0;
 
@@ -289,9 +305,7 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
       noteId: widget.noteId,
       currentNote: () => _note,
       resolvedTitle: _resolvedTitle,
-      onNoteUpdated: (note) {
-        if (mounted) setState(() => _note = note);
-      },
+      onNoteUpdated: _onAttachmentsChanged,
       onChanged: () {
         if (mounted) setState(() {});
       },
@@ -449,6 +463,57 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
     return title.isEmpty ? AppLocalizations.of(context)!.untitled : title;
   }
 
+  /// An attachment is a link in the note's text, so the text on screen gets
+  /// the same change: the next save would otherwise undo it. Unsaved typing
+  /// stays, and is saved with it.
+  void _onAttachmentsChanged(Note note, NoteMarkdownEdit edit) {
+    if (!mounted) return;
+    final keepDraft =
+        note.data.pageCount == 1 && _contentMarkdown != _savedMarkdown;
+    setState(() {
+      _note = note;
+      final selection = _contentController?.selection;
+      _installContentDocument(
+        documentFromMarkdown(
+          keepDraft ? edit(_contentMarkdown) : note.markdownContent,
+        ),
+      );
+      // The new controller starts at 0: keep the cursor where the user was.
+      final controller = _contentController!;
+      if (selection != null) {
+        final end = controller.document.length - 1;
+        controller.updateSelection(
+          selection.copyWith(
+            baseOffset: selection.baseOffset.clamp(0, end),
+            extentOffset: selection.extentOffset.clamp(0, end),
+          ),
+        );
+      }
+      if (!keepDraft) _savedMarkdown = _contentMarkdown;
+      _updateWordCount();
+    });
+    if (keepDraft) _onContentChanged();
+  }
+
+  static Future<({String path, String name})?> _pickDeviceFile() async {
+    final picked = await FilePicker.pickFile();
+    final path = picked?.path;
+    return picked == null || path == null
+        ? null
+        : (path: path, name: picked.name);
+  }
+
+  Future<void> _attachFile() async {
+    final picked = await (widget.pickFile ?? _pickDeviceFile)();
+    if (picked == null || !mounted || _readOnly) return;
+    // The picker is a long await: never upload into another account.
+    if (!_isOpenSessionCurrent) {
+      _showError(AppLocalizations.of(context)!.noteSessionChangedNotice);
+      return;
+    }
+    await _attachments.attachFile(File(picked.path), picked.name);
+  }
+
   void _onAudioNotice(NoteAudioNotice notice) {
     if (!mounted) return;
     final l10n = AppLocalizations.of(context)!;
@@ -471,6 +536,16 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
           type: AdaptiveSnackBarType.success,
           duration: const Duration(seconds: 2),
         );
+      case NoteAudioNotice.fileSaved:
+        ConduitHaptics.mediumImpact();
+        AdaptiveSnackBar.show(
+          context,
+          message: l10n.noteFileAttached,
+          type: AdaptiveSnackBarType.success,
+          duration: const Duration(seconds: 2),
+        );
+      case NoteAudioNotice.fileUploadFailed:
+        _showError(l10n.noteFileUploadFailed);
       case NoteAudioNotice.error:
         _showError(l10n.errorMessage);
     }
@@ -1266,6 +1341,7 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
                   onVoicePressed: _isRecording
                       ? _toggleDictation
                       : _showRecordingOptions,
+                  onAttachFile: _attachFile,
                   onEnhance: _enhanceContent,
                   onGenerateTitle: _generateTitle,
                 ),
@@ -1812,7 +1888,7 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
     final appBarHeight = conduitAdaptiveToolbarHeightOf(context) + 40;
 
     // Get attached files
-    final files = _note?.data.files ?? [];
+    final files = _note?.attachments ?? [];
 
     return GestureDetector(
       onTap: () => _contentFocusNode.requestFocus(),
@@ -1913,7 +1989,8 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
             padding: const EdgeInsets.only(bottom: Spacing.xs),
             child: NoteFileAttachment(
               file: file,
-              onTap: () => _playAudioFile(file),
+              isLoading: _openingFileId != null && file['id'] == _openingFileId,
+              onTap: () => _openAttachment(file),
               onDelete: () => _removeFile(file),
             ),
           ),
@@ -2168,6 +2245,7 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
         controller: controller,
         focusNode: _contentFocusNode,
         readOnly: _readOnly,
+        onLaunchUrl: _openLink,
         // Lives inside the page's SingleChildScrollView; the editor must not
         // scroll independently so the whole note grows with the content. Give
         // Fleather the parent controller so context-menu actions can reveal the
@@ -2213,6 +2291,56 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
   /// the rich-text editor matches the rest of the note UI.
   FleatherThemeData _buildFleatherTheme(BuildContext context) {
     return buildNoteEditorFleatherTheme(context);
+  }
+
+  /// A link tapped in the text: an attachment opens as it does from the list.
+  void _openLink(String? url) {
+    if (url == null) return;
+    final attachment = noteLinkedFiles('[]($url)').firstOrNull;
+    if (attachment != null) {
+      final id = attachment['id'];
+      unawaited(
+        _openAttachment(
+          _note?.attachments.firstWhereOrNull((f) => f['id'] == id) ??
+              attachment,
+        ),
+      );
+      return;
+    }
+    unawaited(launchExternalLink(url, scope: 'notes/links'));
+  }
+
+  /// Plays a recording; opens any other file as the chat does.
+  Future<void> _openAttachment(Map<String, dynamic> file) async {
+    final name = file['name']?.toString() ?? '';
+    final fileId = file['id']?.toString();
+    if (fileId == null ||
+        FileTypeUtils.isAudio(FileTypeUtils.extensionFromName(name))) {
+      return _playAudioFile(file);
+    }
+    if (_openingFileId != null) return;
+    setState(() => _openingFileId = fileId);
+    try {
+      final downloaded = await downloadServerFile(
+        url: '/api/v1/files/$fileId/content',
+        container: _container,
+        fileName: name,
+      );
+      if (!mounted) return;
+      await NativeImageViewerBridge.instance.presentOrShare(
+        downloaded.path,
+        title: name,
+      );
+    } catch (error) {
+      DebugLogger.warning(
+        'note-file-open-failed',
+        scope: 'notes/files',
+        data: {'errorType': error.runtimeType.toString()},
+      );
+      if (mounted) _showError(AppLocalizations.of(context)!.errorMessage);
+    } finally {
+      if (mounted) setState(() => _openingFileId = null);
+    }
   }
 
   /// Play an audio file attachment.
@@ -2287,10 +2415,7 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
 
       if (mounted) {
         if (updatedNote != null) {
-          setState(() {
-            _note = updatedNote;
-            _isSaving = false;
-          });
+          setState(() => _isSaving = false);
 
           ConduitHaptics.lightImpact();
           AdaptiveSnackBar.show(

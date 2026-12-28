@@ -9,9 +9,10 @@ Base compartida: API del servidor (`/api/v1/*`, `tool_server.connections`). Se c
 - Consume: REST, SSE y socket.io de Open WebUI (versión: `ARG OPEN_WEBUI_VERSION` de `dgx-infra/k8s/apps/chat/Dockerfile`,
   se actualiza sola; `openwebui-src/` puede ir por detrás y no sirve para saber qué tiene el servidor); OIDC PKCE
   (OWU-134; el canje de token solo admite usuarios del grupo `/edani-users`); ruta bearer `/api/*` (`dgx-infra`
-  `ingressroute.yaml`, OWU-95). También admite servidores OpenAI compatibles, Ollama y Hermes. Desde 0.14 las «tasks»
-  son «runs»: parar una sola respuesta (`/api/v1/runs/{id}/cancel`) es solo de administrador; parar el chat entero, de
-  cualquiera.
+  `ingressroute.yaml`, OWU-95). También admite servidores OpenAI compatibles, Ollama y Hermes. El canje responde
+  400 tanto a un token que no admite como a un fallo de Open WebUI contra Keycloak: la app pide elegir cuenta, pero no
+  borra el refresh token. Desde 0.14 las «tasks» son «runs»: parar una sola respuesta (`/api/v1/runs/{id}/cancel`) es
+  solo de administrador; parar el chat entero, de cualquiera.
 - Upstream `cogwheel0/conduit` (fork). Submódulos en `third_party/`; `openwebui-src/` solo como referencia.
 - Dependen de él: `dgx-infra/k8s/apps/chat/aasa.yaml` (equipo y bundle: cambian a la vez).
 
@@ -37,6 +38,9 @@ Riverpod 3.4 con codegen, go_router 18, dio 5, drift, freezed, pigeon (`pigeons/
   pasan por `noteUpdateBody`, y las altas que reenvían `data` guardada, por `noteCreateData`
   (`conduit_core/lib/models/note.dart`); una nota de varias páginas es de solo lectura en la app y se edita en la web
   (DGX-2613).
+- Adjuntos de nota: son enlaces `[nombre](/api/v1/files/{id}/content)` dentro de `content.md`, no `data.files` (0.14 lo
+  rechaza). `Note.attachments` une esos enlaces con los `files` que aún guarde un servidor anterior; adjuntar y quitar
+  reescriben el texto, también el que el editor tiene abierto (`note_attachment_links.dart`, DGX-2626).
 
 ## Cómo se construye
 Lógica sin UI en `conduit_core` (Riverpod sin Flutter); UI en `lib/features/<área>`; textos en todos los `lib/l10n/app_*.arb`.
