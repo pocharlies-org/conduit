@@ -678,6 +678,26 @@ void main() {
       },
     );
 
+    test('Open WebUI 0.14 run_ids is a background run, not a finished '
+        'JSON answer', () async {
+      final adapter = _FakeAdapter.json({
+        'status': true,
+        'run_ids': ['run-1'],
+        'chat_id': 'chat-1',
+      });
+      final api = _buildApiServiceForTest(adapter);
+
+      final session = await api.sendMessageSession(
+        messages: _minimalMessages,
+        model: _model,
+        conversationId: 'chat-1',
+        sessionIdOverride: 'socket-1',
+      );
+
+      check(session.transport).equals(ChatCompletionTransport.taskSocket);
+      check(session.taskIds).deepEquals(['run-1']);
+    });
+
     test('a multi-model request is ONE POST that lists every answer in order '
         'and keeps every task the server returns', () async {
       final adapter = _FakeAdapter.json({
