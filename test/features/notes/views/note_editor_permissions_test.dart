@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:conduit/features/navigation/providers/conversation_selection_provider.dart';
 import 'package:conduit/features/notes/views/note_editor_page.dart';
+import 'package:conduit/features/notes/widgets/audio_player_dialog.dart';
 import 'package:conduit/features/workspace/models/workspace_capabilities.dart';
 import 'package:conduit/features/workspace/providers/workspace_capabilities_provider.dart';
 import 'package:conduit_core/auth/api_auth_interceptor.dart';
@@ -102,6 +103,27 @@ class _DetailApi extends ApiService {
   int updates = 0;
   final accessReads = <String>[];
   final noteChats = <String>[];
+  int uploads = 0;
+
+  @override
+  Future<String> uploadFile(
+    String filePath,
+    String fileName, {
+    String? contentType,
+    Map<String, dynamic>? metadata,
+    CancelToken? cancelToken,
+    ApiAuthSnapshot? authSnapshot,
+  }) async {
+    uploads++;
+    return 'f-2';
+  }
+
+  @override
+  Future<Map<String, dynamic>> getFileInfo(
+    String fileId, {
+    CancelToken? cancelToken,
+    ApiAuthSnapshot? authSnapshot,
+  }) async => throw StateError('offline');
 
   @override
   Future<Map<String, dynamic>> createNoteChat(String id) async {
@@ -207,8 +229,9 @@ void main() {
   /// from the list does.
   Future<void> openEditor(
     WidgetTester tester,
-    ProviderContainer container,
-  ) async {
+    ProviderContainer container, {
+    Future<({String path, String name})?> Function()? pickFile,
+  }) async {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
@@ -216,7 +239,7 @@ void main() {
           theme: AppTheme.light(TweakcnThemes.t3Chat),
           localizationsDelegates: conduitLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: const NoteEditorPage(noteId: 'note-1'),
+          home: NoteEditorPage(noteId: 'note-1', pickFile: pickFile),
         ),
       ),
     );
@@ -229,6 +252,7 @@ void main() {
     _DetailApi api, {
     Map<String, String> userNames = const {},
     bool stubSelection = false,
+    Future<({String path, String name})?> Function()? pickFile,
   }) async {
     final container = ProviderContainer(
       // A provider that errors would otherwise schedule a retry timer.
@@ -269,7 +293,7 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
-    await openEditor(tester, container);
+    await openEditor(tester, container, pickFile: pickFile);
     return container;
   }
 
@@ -626,6 +650,71 @@ void main() {
       contentController(tester).document.toPlainText(),
       contains('original'),
     );
+  });
+
+  group('attachments', () {
+    const link = '[memo.m4a](/api/v1/files/f-1/content)';
+
+    Map<String, dynamic> attached() => _noteJson(writeAccess: true)
+      ..['data'] = <String, dynamic>{
+        'content': {'md': 'original\n\n$link', 'html': '', 'json': null},
+      };
+
+    testWidgets('removing one leaves the cursor where it was', (tester) async {
+      await storeLocally(attached());
+      await pumpEditor(tester, _DetailApi(detail: attached()));
+      contentController(tester).updateSelection(
+        const TextSelection.collapsed(offset: 4),
+      );
+
+      await tester.tap(find.byIcon(Icons.cancel_rounded));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l10n(tester).delete));
+      await tester.pumpAndSettle();
+
+      expect(
+        contentController(tester).document.toPlainText().trim(),
+        'original',
+      );
+      expect(contentController(tester).selection.baseOffset, 4);
+      await letAutosaveRun(tester);
+    });
+
+    testWidgets('a file picked after the account changed is not uploaded', (
+      tester,
+    ) async {
+      final api = _DetailApi(detail: _noteJson(writeAccess: true));
+      await storeLocally(_noteJson(writeAccess: true));
+      late ProviderContainer container;
+      container = await pumpEditor(
+        tester,
+        api,
+        pickFile: () async {
+          container.read(_currentUser.notifier).switchTo(_bob);
+          return (path: '/nowhere/a.pdf', name: 'a.pdf');
+        },
+      );
+
+      await tester.tap(find.byIcon(Icons.attach_file_rounded).last);
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(api.uploads, 0);
+      expect(find.text(l10n(tester).noteSessionChangedNotice), findsWidgets);
+      await letAutosaveRun(tester);
+    });
+
+    testWidgets('its link in the text opens it', (tester) async {
+      await storeLocally(attached());
+      await pumpEditor(tester, _DetailApi(detail: attached()));
+
+      tester
+          .widget<FleatherEditor>(find.byType(FleatherEditor))
+          .onLaunchUrl!('/api/v1/files/f-1/content');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.byType(AudioPlayerDialog), findsOneWidget);
+    });
   });
 
   Future<void> openOverflow(WidgetTester tester) async {

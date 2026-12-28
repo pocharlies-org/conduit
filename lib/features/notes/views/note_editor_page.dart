@@ -78,7 +78,7 @@ import 'package:conduit/core/services/remote_file_download.dart';
 import 'package:conduit/features/chat/services/native_image_viewer_bridge.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:collection/collection.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:conduit/shared/utils/external_link_launcher.dart';
 import 'package:conduit_core/features/notes/utils/note_attachment_links.dart';
 
 import '../../../shared/utils/file_type_utils.dart';
@@ -186,7 +186,11 @@ FleatherThemeData buildNoteEditorFleatherTheme(BuildContext context) {
 class NoteEditorPage extends ConsumerStatefulWidget {
   final String noteId;
 
-  const NoteEditorPage({super.key, required this.noteId});
+  /// Stands in for the platform file picker in tests.
+  @visibleForTesting
+  final Future<({String path, String name})?> Function()? pickFile;
+
+  const NoteEditorPage({super.key, required this.noteId, this.pickFile});
 
   @override
   ConsumerState<NoteEditorPage> createState() => _NoteEditorPageState();
@@ -491,16 +495,23 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
     if (keepDraft) _onContentChanged();
   }
 
-  Future<void> _attachFile() async {
+  static Future<({String path, String name})?> _pickDeviceFile() async {
     final picked = await FilePicker.pickFile();
-    final filePath = picked?.path;
-    if (picked == null || filePath == null || !mounted || _readOnly) return;
+    final path = picked?.path;
+    return picked == null || path == null
+        ? null
+        : (path: path, name: picked.name);
+  }
+
+  Future<void> _attachFile() async {
+    final picked = await (widget.pickFile ?? _pickDeviceFile)();
+    if (picked == null || !mounted || _readOnly) return;
     // The picker is a long await: never upload into another account.
     if (!_isOpenSessionCurrent) {
       _showError(AppLocalizations.of(context)!.noteSessionChangedNotice);
       return;
     }
-    await _attachments.attachFile(File(filePath), picked.name);
+    await _attachments.attachFile(File(picked.path), picked.name);
   }
 
   void _onAudioNotice(NoteAudioNotice notice) {
@@ -2296,10 +2307,7 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
       );
       return;
     }
-    final uri = Uri.tryParse(url);
-    if (uri != null && (uri.isScheme('http') || uri.isScheme('https'))) {
-      unawaited(launchUrl(uri, mode: LaunchMode.externalApplication));
-    }
+    unawaited(launchExternalLink(url, scope: 'notes/links'));
   }
 
   /// Plays a recording; opens any other file as the chat does.
