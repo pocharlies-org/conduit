@@ -419,8 +419,8 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
     authEpoch: _openAuthEpoch,
   );
 
-  /// Editing is off unless the note is known to be writable by the account
-  /// that opened it, or a save was refused.
+  /// Editing is on only for a single-page note known to be writable by the
+  /// account that opened it, until a save is refused.
   bool get _readOnly =>
       _writeRefused ||
       _note == null ||
