@@ -153,12 +153,12 @@ class ChatMessagesNotifier extends Notifier<List<ChatMessage>> {
       _isAppForeground = lifecycle.current?.isForeground ?? true;
       _subscriptions.add(lifecycle.changes.listen(_onLifecycleChanged));
       _captureActiveOpenWebUiContext();
-      ref.listen(appDatabaseProvider, (_, _) => _onOpenWebUiContextChanged());
-      ref.listen(apiServiceProvider, (_, _) => _onOpenWebUiContextChanged());
-      ref.listen(socketServiceProvider, (_, _) => _onOpenWebUiContextChanged());
+      ref.listen(appDatabaseProvider, (_, _) => _scheduleOpenWebUiContextChanged());
+      ref.listen(apiServiceProvider, (_, _) => _scheduleOpenWebUiContextChanged());
+      ref.listen(socketServiceProvider, (_, _) => _scheduleOpenWebUiContextChanged());
       ref.listen(
         openWebUiAuthSessionEpochProvider,
-        (_, _) => _onOpenWebUiContextChanged(),
+        (_, _) => _scheduleOpenWebUiContextChanged(),
       );
       _conversationListener = ref.listen(activeConversationProvider, (
         previous,
@@ -346,6 +346,15 @@ class ChatMessagesNotifier extends Notifier<List<ChatMessage>> {
       api: _activeOpenWebUiApi,
       socket: _activeOpenWebUiSocket,
     );
+  }
+
+  /// A listener runs while the provider it reports may still be building, and
+  /// re-reading the socket from there leaves it in error for every later
+  /// reader (voice calls, chat activity). One microtask later it is built.
+  void _scheduleOpenWebUiContextChanged() {
+    scheduleMicrotask(() {
+      if (!_disposed) _onOpenWebUiContextChanged();
+    });
   }
 
   void _onOpenWebUiContextChanged() {

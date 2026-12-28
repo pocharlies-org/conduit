@@ -419,13 +419,30 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
     authEpoch: _openAuthEpoch,
   );
 
-  /// Editing is off unless the note is known to be writable by the account
-  /// that opened it, or a save was refused.
-  bool get _readOnly =>
-      _writeRefused ||
-      _note == null ||
-      noteWriteAccess(_note!, accountId: _openUserId) !=
+  /// Whether the account may change the note at all: it is known to be
+  /// writable by whoever opened it and no save has been refused.
+  bool get _canWrite =>
+      !_writeRefused &&
+      _note != null &&
+      noteWriteAccess(_note!, accountId: _openUserId) ==
           NoteWriteAccess.allowed;
+
+  /// Title and body are edited here only on a single-page note; sharing and
+  /// deleting follow [_canWrite].
+  bool get _readOnly => !_canWrite || _hasPages;
+
+  /// Several pages are edited on the web: the app's one text box holds the
+  /// server's join of all of them.
+  bool get _hasPages => (_note?.data.pageCount ?? 1) > 1;
+
+  Future<void> _editOnWeb() async {
+    final note = _note;
+    if (note == null) return;
+    await context.push(
+      Uri(path: Routes.web, queryParameters: {'note': note.id}).toString(),
+    );
+    if (mounted) await _refreshNote();
+  }
 
   String _resolvedTitle() {
     final title = _titleController.text.trim();
@@ -725,13 +742,18 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
           setState(() => _isSaving = false);
         }
       }
-    } on NoteWriteDeniedException {
+    } on NoteWriteDeniedException catch (error) {
       // Access went away since the note loaded. Keep the draft on screen,
       // stop autosaving it, and leave the choice to the user.
       _saveDebounce?.cancel();
       if (mounted) {
         setState(() {
           _isSaving = false;
+          if (error.pageCount > 1) {
+            _note = _note?.copyWith(
+              data: _note!.data.copyWith(pageCount: error.pageCount),
+            );
+          }
           _writeRefused = true;
         });
       }
@@ -785,7 +807,7 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
   /// for the share operation itself.
   Future<void> _shareNote() async {
     final note = _note;
-    if (note == null || _readOnly) return;
+    if (note == null || !_canWrite) return;
     if (!_isOpenSessionCurrent) {
       _showError(AppLocalizations.of(context)!.noteSessionChangedNotice);
       return;
@@ -1383,7 +1405,7 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
           materialIcon: Icons.copy_outlined,
         ),
       ),
-      if (_note != null && !_readOnly && canShareNote(ref, _note!))
+      if (_note != null && _canWrite && canShareNote(ref, _note!))
         AdaptivePopupMenuItem<String>(
           value: 'share',
           label: l10n.noteShare,
@@ -1401,7 +1423,7 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
         ),
       ),
       // The delete endpoint takes the same people as an edit.
-      if (!_readOnly)
+      if (_canWrite)
         AdaptivePopupMenuItem<String>(
           value: 'delete',
           label: l10n.delete,
@@ -2293,9 +2315,13 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
   String? _accessNotice(AppLocalizations l10n) {
     final note = _note;
     if (note == null) return null;
-    if (_writeRefused) return l10n.noteAccessRevokedNotice;
+    if (_writeRefused) {
+      return _hasPages
+          ? l10n.noteMultiPageNotice
+          : l10n.noteAccessRevokedNotice;
+    }
     return switch (noteWriteAccess(note, accountId: _openUserId)) {
-      NoteWriteAccess.allowed => null,
+      NoteWriteAccess.allowed => _hasPages ? l10n.noteMultiPageNotice : null,
       NoteWriteAccess.denied => switch (_sharedOwnerName(note)) {
         final String owner => l10n.libraryNoteSharedBy(owner),
         null => l10n.noteReadOnlyNotice,
@@ -2365,7 +2391,11 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
       );
       _savedMarkdown = _contentMarkdown;
       _updateWordCount();
+      // A refusal for new pages ends with the draft: offer the web again and
+      // read the note as it is now.
+      if (_hasPages) _writeRefused = false;
     });
+    if (_hasPages) unawaited(_refreshNote());
   }
 
   Widget _buildAccessNotice(BuildContext context, String notice) {
@@ -2404,6 +2434,15 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
                   ),
                 ],
               ),
+              if (_hasPages && !_writeRefused) ...[
+                const SizedBox(height: Spacing.sm),
+                ConduitButton(
+                  key: const ValueKey<String>('note-edit-on-web'),
+                  text: l10n.noteEditOnWeb,
+                  isCompact: true,
+                  onPressed: _editOnWeb,
+                ),
+              ],
               if (_writeRefused && _hasChanges) ...[
                 const SizedBox(height: Spacing.sm),
                 Wrap(

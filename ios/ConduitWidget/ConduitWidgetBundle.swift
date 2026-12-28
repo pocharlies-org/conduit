@@ -12,5 +12,8 @@ import SwiftUI
 struct ConduitWidgetBundle: WidgetBundle {
     var body: some Widget {
         ConduitWidget()
+        if #available(iOS 18.0, *) {
+            ConduitVoiceControl()
+        }
     }
 }

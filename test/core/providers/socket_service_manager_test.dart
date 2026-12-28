@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:checks/checks.dart';
+import 'package:conduit_core/features/chat/providers/chat_providers.dart';
 import 'package:conduit_core/models/server_config.dart';
 import 'package:conduit_core/models/socket_transport_availability.dart';
 import 'package:conduit_core/providers/app_providers.dart';
@@ -28,6 +29,42 @@ void main() {
   );
 
   group('SocketServiceManager async ownership', () {
+    test('the chat does not build the socket from inside a change', () async {
+      // Re-reading the socket while another provider notifies can re-enter its
+      // build, which leaves it in error for voice calls and chat activity.
+      final session = NotifierProvider<_AuthNotifier, _TestAuthState>(
+        () => _AuthNotifier((authenticated: true, token: 't', epoch: Object())),
+      );
+      var socketBuilds = 0;
+      final container = ProviderContainer(
+        overrides: [
+          reviewerModeProvider.overrideWithValue(false),
+          openWebUiAuthSessionEpochProvider.overrideWith(
+            (ref) => ref.watch(session).epoch,
+          ),
+          socketServiceProvider.overrideWith((ref) {
+            ref.watch(session.select((auth) => auth.token));
+            socketBuilds += 1;
+            return null;
+          }),
+        ],
+      );
+      addTearDown(container.dispose);
+      final chat = container.listen(chatMessagesProvider, (_, _) {});
+      addTearDown(chat.close);
+      await _flushMicrotasks();
+      final before = socketBuilds;
+
+      container.read(session.notifier).set(
+        (authenticated: true, token: 'u', epoch: Object()),
+      );
+      container.read(openWebUiAuthSessionEpochProvider);
+
+      check(socketBuilds).equals(before);
+      await _flushMicrotasks();
+      check(socketBuilds).equals(before + 1);
+    });
+
     test('revoked auth cannot install a socket from a pending build', () async {
       final pendingServer = Completer<ServerConfig?>();
       final harness = _SocketManagerHarness(

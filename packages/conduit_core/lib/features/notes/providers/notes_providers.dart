@@ -379,11 +379,14 @@ Future<Note?> durableUpdateNote(
       // [dataFrom] reads the row as it is now, inside the lock, so a change
       // made since the caller last looked (a recording attached meanwhile)
       // is part of what the patch is built from.
-      mergedData = <String, dynamic>{
-        ...existing,
-        ...?data,
-        ...?dataFrom?.call(existing),
-      };
+      final patch = <String, dynamic>{...?data, ...?dataFrom?.call(existing)};
+      // A second page may have arrived since the caller read the note. Its
+      // text box held one page, and the push would drop what was typed.
+      final pages = existing['pages'];
+      if (patch.containsKey('content') && pages is List && pages.length > 1) {
+        throw NoteWriteDeniedException(resolvedId, pageCount: pages.length);
+      }
+      mergedData = <String, dynamic>{...existing, ...patch};
     }
 
     // The awaits above can span an account switch: look once more, with no

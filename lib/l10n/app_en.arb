@@ -7689,10 +7689,6 @@
   "@searchNoResults": {
     "description": "Shown when the search found nothing"
   },
-  "searchSharedSnapshot": "This is a shared snapshot",
-  "@searchSharedSnapshot": {
-    "description": "Shown when a search hit is a read-only shared snapshot"
-  },
   "searchUntitled": "Untitled",
   "@searchUntitled": {
     "description": "Stand-in title for a hit the server left untitled"
@@ -7711,7 +7707,7 @@
     "description": "Title of the screen that shows the Open WebUI web inside the app"
   },
   "@webShellNoServer": {
-    "description": "Shown when the web shell has no server or session to load"
+    "description": "Shown when the web shell has no server to load"
   },
   "accountsAddAddress": "Add address",
   "@accountsAddAddress": {
@@ -8026,5 +8022,17 @@
     "description": "Note instructing the user to include protocol in URL."
   },
   "accountsAddressChangeStopsReply": "Changing the address in use stops it.",
-  "accountsAddressChangeAnyway": "Change anyway"
+  "accountsAddressChangeAnyway": "Change anyway",
+  "noteMultiPageNotice": "This note has several pages. Edit it on the web.",
+  "@noteMultiPageNotice": {
+    "description": "Notice on a note that has more than one page, which the app shows read-only."
+  },
+  "noteEditOnWeb": "Edit on the web",
+  "@noteEditOnWeb": {
+    "description": "Button that opens the note in the web interface to edit it."
+  },
+  "signInAccountRefused": "This account has no access. Sign in again to use a different one.",
+  "@signInAccountRefused": {
+    "description": "Sign-in error when the server refuses the signed-in account; signing in again lets the person pick another."
+  }
 }

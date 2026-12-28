@@ -3703,7 +3703,6 @@
   "searchKindMessages": "Messaggi",
   "searchKindNotes": "Note",
   "searchNoResults": "Nessun risultato",
-  "searchSharedSnapshot": "Questa è un'istantanea condivisa",
   "searchUntitled": "Senza titolo",
   "searchFailedTitle": "Ricerca non riuscita",
   "searchFailedMessage": "Controlla la connessione e riprova.",
@@ -3801,5 +3800,8 @@
   "ssoPlatformNotSupported": "L'autenticazione SSO non è supportata su questa piattaforma. Usa invece le credenziali o l'autenticazione LDAP.",
   "useHttpOrHttpsOnly": "Usa solo http:// o https://.",
   "accountsAddressChangeStopsReply": "Se modifichi l'indirizzo in uso, verrà interrotta.",
-  "accountsAddressChangeAnyway": "Modifica comunque"
+  "accountsAddressChangeAnyway": "Modifica comunque",
+  "noteMultiPageNotice": "Questa nota ha più pagine. Modificala sul Web.",
+  "noteEditOnWeb": "Modifica sul Web",
+  "signInAccountRefused": "Questo account non ha accesso. Accedi di nuovo per usarne un altro."
 }

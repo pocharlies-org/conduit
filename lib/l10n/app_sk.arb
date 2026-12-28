@@ -5148,7 +5148,6 @@
   "searchKindMessages": "Správy",
   "searchKindNotes": "Poznámky",
   "searchNoResults": "Žiadne výsledky",
-  "searchSharedSnapshot": "Toto je zdieľaný snímok",
   "searchUntitled": "Bez názvu",
   "searchFailedTitle": "Hľadanie zlyhalo",
   "searchFailedMessage": "Skontrolujte pripojenie a skúste to znova.",
@@ -5401,5 +5400,8 @@
     "description": "Note instructing the user to include protocol in URL."
   },
   "accountsAddressChangeStopsReply": "Zmena používanej adresy ju zastaví.",
-  "accountsAddressChangeAnyway": "Napriek tomu zmeniť"
+  "accountsAddressChangeAnyway": "Napriek tomu zmeniť",
+  "noteMultiPageNotice": "Táto poznámka má viacero strán. Upravte ju na webe.",
+  "noteEditOnWeb": "Upraviť na webe",
+  "signInAccountRefused": "Tento účet nemá prístup. Prihláste sa znova a použite iný."
 }
