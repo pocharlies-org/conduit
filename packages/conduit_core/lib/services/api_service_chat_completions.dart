@@ -623,18 +623,24 @@ mixin _ChatCompletionsApi on _ApiServiceBase {
 
   // === Tasks control (parity with Web client) ===
   Future<void> stopTask(String taskId) async {
+    Response<dynamic> response;
     try {
-      final response = await _dio.post('/api/tasks/stop/$taskId');
-      // A task the server does not hold is answered with HTTP 200 and
-      // `status: false`: the route succeeded, the stop did not.
-      final data = response.data;
-      if (data is Map && data['status'] == false) {
-        throw TaskStopNotAcknowledged(
-          data['message']?.toString() ?? 'Task $taskId was not stopped.',
-        );
-      }
-    } catch (e) {
-      rethrow;
+      response = await _dio.post('/api/tasks/stop/$taskId');
+    } on DioException catch (e) {
+      if (!_isMissingRoute(e)) rethrow;
+      // Open WebUI 0.14 renamed tasks to runs; like the old one, the route
+      // is admin-only.
+      response = await _dio.post(
+        '/api/v1/runs/${Uri.encodeComponent(taskId)}/cancel',
+      );
+    }
+    // A task the server does not hold is answered with HTTP 200 and
+    // `status: false`: the route succeeded, the stop did not.
+    final data = response.data;
+    if (data is Map && data['status'] == false) {
+      throw TaskStopNotAcknowledged(
+        data['message']?.toString() ?? 'Task $taskId was not stopped.',
+      );
     }
   }
 

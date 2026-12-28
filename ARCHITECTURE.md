@@ -9,7 +9,9 @@ Base compartida: API del servidor (`/api/v1/*`, `tool_server.connections`). Se c
 - Consume: REST, SSE y socket.io de Open WebUI (versión: `ARG OPEN_WEBUI_VERSION` de `dgx-infra/k8s/apps/chat/Dockerfile`,
   se actualiza sola; `openwebui-src/` puede ir por detrás y no sirve para saber qué tiene el servidor); OIDC PKCE
   (OWU-134; el canje de token solo admite usuarios del grupo `/edani-users`); ruta bearer `/api/*` (`dgx-infra`
-  `ingressroute.yaml`, OWU-95). También admite servidores OpenAI compatibles, Ollama y Hermes.
+  `ingressroute.yaml`, OWU-95). También admite servidores OpenAI compatibles, Ollama y Hermes. Desde 0.14 las «tasks»
+  son «runs»: parar una sola respuesta (`/api/v1/runs/{id}/cancel`) es solo de administrador; parar el chat entero, de
+  cualquiera.
 - Upstream `cogwheel0/conduit` (fork). Submódulos en `third_party/`; `openwebui-src/` solo como referencia.
 - Dependen de él: `dgx-infra/k8s/apps/chat/aasa.yaml` (equipo y bundle: cambian a la vez).
 
