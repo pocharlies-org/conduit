@@ -855,14 +855,7 @@ class SocketService {
       await connect(force: true);
       if (!pending.isCompleted) pending.complete();
     } catch (error, stackTrace) {
-      if (!pending.isCompleted) {
-        pending.completeError(error, stackTrace);
-      } else {
-        // The best-effort wrapper observes this future. Without a waiter there
-        // is no completer to carry the failure, so swallowing here would make
-        // a failed forced fallback invisible even to structured diagnostics.
-        Error.throwWithStackTrace(error, stackTrace);
-      }
+      if (!pending.isCompleted) pending.completeError(error, stackTrace);
     }
   }
 
