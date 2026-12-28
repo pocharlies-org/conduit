@@ -29,24 +29,40 @@ void main() {
   );
 
   group('SocketServiceManager async ownership', () {
-    test('the chat listening to the socket leaves it readable', () async {
-      final harness = _SocketManagerHarness(
-        initialServer: Future.value(serverA),
-        initialAuth: (authenticated: false, token: null, epoch: Object()),
+    test('the chat does not build the socket from inside a change', () async {
+      // Re-reading the socket while another provider notifies can re-enter its
+      // build, which leaves it in error for voice calls and chat activity.
+      final session = NotifierProvider<_AuthNotifier, _TestAuthState>(
+        () => _AuthNotifier((authenticated: true, token: 't', epoch: Object())),
       );
-      final container = harness.createContainer();
+      var socketBuilds = 0;
+      final container = ProviderContainer(
+        overrides: [
+          reviewerModeProvider.overrideWithValue(false),
+          openWebUiAuthSessionEpochProvider.overrideWith(
+            (ref) => ref.watch(session).epoch,
+          ),
+          socketServiceProvider.overrideWith((ref) {
+            ref.watch(session.select((auth) => auth.token));
+            socketBuilds += 1;
+            return null;
+          }),
+        ],
+      );
       addTearDown(container.dispose);
-      final subscription = container.listen(chatMessagesProvider, (_, _) {});
-      addTearDown(subscription.close);
+      final chat = container.listen(chatMessagesProvider, (_, _) {});
+      addTearDown(chat.close);
       await _flushMicrotasks();
+      final before = socketBuilds;
 
-      harness.setAuth(
-        container,
-        (authenticated: true, token: 'token-a', epoch: Object()),
+      container.read(session.notifier).set(
+        (authenticated: true, token: 'u', epoch: Object()),
       );
-      await _flushMicrotasks();
+      container.read(openWebUiAuthSessionEpochProvider);
 
-      check(container.read(socketServiceProvider)).isNotNull();
+      check(socketBuilds).equals(before);
+      await _flushMicrotasks();
+      check(socketBuilds).equals(before + 1);
     });
 
     test('revoked auth cannot install a socket from a pending build', () async {
