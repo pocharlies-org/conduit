@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:checks/checks.dart';
+import 'package:conduit_core/features/chat/providers/chat_providers.dart';
 import 'package:conduit_core/models/server_config.dart';
 import 'package:conduit_core/models/socket_transport_availability.dart';
 import 'package:conduit_core/providers/app_providers.dart';
@@ -28,6 +29,26 @@ void main() {
   );
 
   group('SocketServiceManager async ownership', () {
+    test('the chat listening to the socket leaves it readable', () async {
+      final harness = _SocketManagerHarness(
+        initialServer: Future.value(serverA),
+        initialAuth: (authenticated: false, token: null, epoch: Object()),
+      );
+      final container = harness.createContainer();
+      addTearDown(container.dispose);
+      final subscription = container.listen(chatMessagesProvider, (_, _) {});
+      addTearDown(subscription.close);
+      await _flushMicrotasks();
+
+      harness.setAuth(
+        container,
+        (authenticated: true, token: 'token-a', epoch: Object()),
+      );
+      await _flushMicrotasks();
+
+      check(container.read(socketServiceProvider)).isNotNull();
+    });
+
     test('revoked auth cannot install a socket from a pending build', () async {
       final pendingServer = Completer<ServerConfig?>();
       final harness = _SocketManagerHarness(
