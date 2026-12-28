@@ -1,15 +1,80 @@
 import 'package:checks/checks.dart';
 import 'package:conduit_core/providers/app_providers.dart';
+import 'package:conduit_core/services/api_service.dart';
 import 'package:conduit/features/web_shell/views/web_shell_page.dart';
 import 'package:conduit/l10n/app_localizations.dart';
 import 'package:conduit/l10n/conduit_localizations.dart';
+import 'package:conduit/platform/webview_cookie_helper.dart';
 import 'package:conduit/shared/theme/app_theme.dart';
 import 'package:conduit/shared/theme/tweakcn_themes.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+class _Api extends Fake implements ApiService {
+  @override
+  String get baseUrl => 'https://chat.example';
+}
+
+/// Records what the shell hands the webview. Anything else it asks of the
+/// plugin, the cookie store included, is unimplemented and fails the test.
+class _WebViewPlatform extends InAppWebViewPlatform {
+  PlatformInAppWebViewWidgetCreationParams? params;
+
+  @override
+  PlatformInAppWebViewWidget createPlatformInAppWebViewWidget(
+    PlatformInAppWebViewWidgetCreationParams params,
+  ) {
+    this.params = params;
+    return _WebView(params);
+  }
+}
+
+class _WebView extends PlatformInAppWebViewWidget {
+  _WebView(super.params) : super.implementation();
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
+
+  @override
+  T controllerFromPlatform<T>(PlatformInAppWebViewController controller) =>
+      throw UnimplementedError();
+
+  @override
+  void dispose() {}
+}
+
 void main() {
+  testWidgets('the shell hands the page no credential of the app', (
+    tester,
+  ) async {
+    final platform = _WebViewPlatform();
+    InAppWebViewPlatform.instance = platform;
+    debugIsWebViewSupportedOverride = true;
+    addTearDown(() => debugIsWebViewSupportedOverride = null);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [apiServiceProvider.overrideWith((ref) => _Api())],
+        child: MaterialApp(
+          theme: AppTheme.light(TweakcnThemes.t3Chat),
+          localizationsDelegates: conduitLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const WebShellPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final params = platform.params!;
+    final request = params.initialUrlRequest!;
+    check(request.url.toString()).equals('https://chat.example');
+    check(request.headers).isNull();
+    check(params.initialUserScripts).isNull();
+    check(params.onWebViewCreated).isNull();
+  });
+
   test('the shell stays inside the instance host and leaves for anything else', () {
     check(
       webShellIsInternal(
