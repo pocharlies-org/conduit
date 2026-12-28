@@ -41,6 +41,11 @@ Riverpod 3.4 con codegen, go_router 18, dio 5, drift, freezed, pigeon (`pigeons/
   rechaza). `Note.attachments` une esos enlaces con los `files` que aún guarde un servidor anterior; adjuntar y quitar
   reescriben el texto, también el que el editor tiene abierto (`note_attachment_links.dart`, DGX-2626).
 
+- Apple Watch (`ios/ConduitWatch`, SwiftUI, sin Flutter; DGX-2615): el iPhone le pasa por
+  `updateApplicationContext` solo URL, cuenta, JWT de acceso y modelo (`watchLinkContext` en `conduit_core`,
+  `ios/Runner/WatchLinkBridge.swift`). Ni refresh token ni API key; con cabeceras propias, mTLS, certificado
+  autofirmado o `http` no viaja credencial. Ampliar lo que viaja pide dictamen de security.
+
 ## Cómo se construye
 Lógica sin UI en `conduit_core` (Riverpod sin Flutter); UI en `lib/features/<área>`; textos en todos los `lib/l10n/app_*.arb`.
 

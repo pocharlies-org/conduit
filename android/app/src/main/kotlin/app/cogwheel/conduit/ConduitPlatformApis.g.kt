@@ -4289,3 +4289,37 @@ class NativeSheetFlutterApi(private val binaryMessenger: BinaryMessenger, privat
     }
   }
 }
+/** Generated interface from Pigeon that represents a handler of messages from Flutter. */
+interface WatchLinkHostApi {
+  fun publish(context: Map<String, String>)
+
+  companion object {
+    /** The codec used by WatchLinkHostApi. */
+    val codec: MessageCodec<Any?> by lazy {
+      ConduitPlatformApisPigeonCodec()
+    }
+    /** Sets up an instance of `WatchLinkHostApi` to handle messages through the `binaryMessenger`. */
+    @JvmOverloads
+    fun setUp(binaryMessenger: BinaryMessenger, api: WatchLinkHostApi?, messageChannelSuffix: String = "") {
+      val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.conduit.WatchLinkHostApi.publish$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val contextArg = args[0] as Map<String, String>
+            val wrapped: List<Any?> = try {
+              api.publish(contextArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              ConduitPlatformApisPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+    }
+  }
+}

@@ -15,6 +15,7 @@ import 'package:conduit_core/database/local_conversation_loader.dart';
 import 'package:conduit_core/auth/auth_state_manager.dart';
 
 import 'package:conduit_core/providers/app_providers.dart';
+import 'package:conduit_core/providers/watch_link_providers.dart';
 
 import 'package:conduit_core/sync/sync_triggers.dart';
 
@@ -994,6 +995,11 @@ class AppStartupFlow extends _$AppStartupFlow {
       const Duration(milliseconds: 64),
       homeWidgetCoordinatorProvider,
       label: 'home-widget',
+    );
+    _scheduleDeferredKeepAlive(
+      const Duration(milliseconds: 72),
+      watchLinkCoordinatorProvider,
+      label: 'watch-link',
     );
     _scheduleAfterDelay(
       const Duration(milliseconds: 80),

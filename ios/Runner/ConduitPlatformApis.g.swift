@@ -4176,3 +4176,31 @@ class NativeSheetFlutterApi: NativeSheetFlutterApiProtocol {
     }
   }
 }
+/// Generated protocol from Pigeon that represents a handler of messages from Flutter.
+protocol WatchLinkHostApi {
+  func publish(context: [String: String]) throws
+}
+
+/// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
+class WatchLinkHostApiSetup {
+  static var codec: FlutterStandardMessageCodec { ConduitPlatformApisPigeonCodec.shared }
+  /// Sets up an instance of `WatchLinkHostApi` to handle messages through the `binaryMessenger`.
+  static func setUp(binaryMessenger: FlutterBinaryMessenger, api: WatchLinkHostApi?, messageChannelSuffix: String = "") {
+    let channelSuffix = messageChannelSuffix.count > 0 ? ".\(messageChannelSuffix)" : ""
+    let publishChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.conduit.WatchLinkHostApi.publish\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      publishChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let contextArg = args[0] as! [String: String]
+        do {
+          try api.publish(context: contextArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      publishChannel.setMessageHandler(nil)
+    }
+  }
+}

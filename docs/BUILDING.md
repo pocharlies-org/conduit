@@ -112,7 +112,7 @@ XCODE_XCCONFIG_FILE="$PWD/ios/Flutter/ArmOnly.xcconfig" flutter build ios --rele
 
 Merging to `main` publishes nothing by itself: run `Scripts/testflight.sh subir`
 on the signing Mac (`ssh mac`, MacBook Casa). It archives the app (`com.morenoibanez.chat`)
-with its widget and share extension, signs all three manually with the store
+with its widget, share extension and watch app, signs all four manually with the store
 profiles from `Scripts/perfil-tienda.py`, uploads to App Store Connect, waits for
 the build to be `VALID` and adds it to the internal testers group. The build
 number is the UTC timestamp (`YYYYMMDDHHMMSS`); the version comes from
