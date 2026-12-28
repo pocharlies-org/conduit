@@ -225,7 +225,7 @@ Orden por valor en el móvil. La columna «PR» es una estimación de tamaño, n
   se abre una historia para el OAuth con lo medido.
 
 > **20-11, decisión de Dani (OWU-144):** la app es una cáscara nativa que abre la web real de
-> Open WebUI con la sesión de la app (shell WebView). **T7a, T7b, T8, T9, T10 y T11 se retiran**: lo
+> Open WebUI, que lleva su propia sesión (DGX-2624; shell WebView). **T7a, T7b, T8, T9, T10 y T11 se retiran**: lo
 > que piden ya lo hace la web dentro del shell. Las fichas quedan abajo como registro.
 
 ### T7a · Ajustes: variables de usuario, API key y uso

@@ -7711,7 +7711,7 @@
     "description": "Title of the screen that shows the Open WebUI web inside the app"
   },
   "@webShellNoServer": {
-    "description": "Shown when the web shell has no server or session to load"
+    "description": "Shown when the web shell has no server to load"
   },
   "accountsAddAddress": "Add address",
   "@accountsAddAddress": {
