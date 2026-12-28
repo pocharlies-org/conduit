@@ -110,14 +110,14 @@ XCODE_XCCONFIG_FILE="$PWD/ios/Flutter/ArmOnly.xcconfig" flutter build ios --rele
 ## TestFlight (this fork)
 
 Merging to `main` publishes nothing by itself: run `Scripts/testflight.sh subir`
-on the build Mac (`ssh mac-build`). It archives the app (`com.morenoibanez.chat`)
+on the signing Mac (`ssh mac`, MacBook Casa). It archives the app (`com.morenoibanez.chat`)
 with its widget and share extension, signs all three manually with the store
 profiles from `Scripts/perfil-tienda.py`, uploads to App Store Connect, waits for
 the build to be `VALID` and adds it to the internal testers group. The build
 number is the UTC timestamp (`YYYYMMDDHHMMSS`); the version comes from
 `pubspec.yaml`.
 
-The Mac already has Flutter, CocoaPods, Xcode, `~/Library/Keychains/build.keychain-db`
+Casa already has Flutter, CocoaPods, Xcode, `~/Library/Keychains/build.keychain-db`
 and `~/asc-certs/.kc-pass`. The App Store Connect key is read on the x86 host from
 1Password (`k8s-pocharlies`, item "App Store Connect API — llm-status-ios CI") and
 sent over ssh stdin, never as an argument or a file:
@@ -132,17 +132,23 @@ main() {
   export PATH="/opt/homebrew/bin:$PATH" LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
   mkdir -p ~/builds && cd ~/builds
   [ -d conduit-testflight ] || git clone -q https://github.com/pocharlies-org/conduit conduit-testflight
-  cd conduit-testflight && git fetch -q origin main && git checkout -q --detach origin/main && git log -1 --oneline
-  caffeinate -i bash Scripts/testflight.sh subir
+  cd conduit-testflight && git fetch -q origin main && git checkout -qf --detach origin/main && git log -1 --oneline
+  caffeinate -is bash Scripts/testflight.sh subir
 }
 main </dev/null; exit
 EOF
-} | ssh -o ServerAliveInterval=30 mac-build 'bash -s'
+} | ssh -o ServerAliveInterval=30 mac 'bash -s'
 ```
 
 The run ends with `build <N> en el grupo de pruebas`. An `aviso:` line instead
 means the upload went through but the group assignment has to be done in App
 Store Connect. `ensayo` instead of `subir` archives and exports without uploading.
+
+`mac-build` cannot publish today (measured 2026-12-28): its `xcode-select` points
+to the Command Line Tools and Dart native-asset hooks do not inherit
+`DEVELOPER_DIR`, so the `objective_c` hook finds no iOS SDK. On a Mac with no
+CocoaPods cache, `pod install` also fails because `download.onnxruntime.ai`
+serves a certificate for another host name; Casa has both pods cached.
 
 ## Localization
 
