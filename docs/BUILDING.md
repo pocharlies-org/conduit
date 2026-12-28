@@ -87,8 +87,9 @@ dart run tool/run_test_shards.dart
 `flutter analyze` and the test suite are the local gates before handing work
 off. `tool/run_test_shards.dart` runs every test file through a few combined
 entrypoints, which is much faster than plain `flutter test`; use
-`flutter test <file>` for a single file. CI (`.github/workflows/ci.yml`) runs
-the analyzer and this test runner on pushes to `main` and on pull requests.
+`flutter test <file>` for a single file. CI (`.github/workflows/ci.yml`) is
+skipped in this fork, so run both yourself; nothing runs them on your pull
+request.
 
 Tests use `flutter_test` with `package:checks` for assertions and `mocktail` for
 mocks. Lints come from `flutter_lints` plus `riverpod_lint`.
@@ -104,7 +105,51 @@ flutter build appbundle --target-platform android-arm,android-arm64 --release
 XCODE_XCCONFIG_FILE="$PWD/ios/Flutter/ArmOnly.xcconfig" flutter build ios --release
 ```
 
-`scripts/release.sh` drives the tagged release flow used by the maintainer.
+`scripts/release.sh` drives the upstream tagged release flow; its workflow
+(`release.yml`), like `ci.yml`, is skipped in this fork.
+
+## TestFlight (this fork)
+
+Merging to `main` publishes nothing by itself: run `Scripts/testflight.sh subir`
+on the signing Mac (`ssh mac`, MacBook Casa). It archives the app (`com.morenoibanez.chat`)
+with its widget and share extension, signs all three manually with the store
+profiles from `Scripts/perfil-tienda.py`, uploads to App Store Connect, waits for
+the build to be `VALID` and adds it to the internal testers group. The build
+number is the UTC timestamp (`YYYYMMDDHHMMSS`); the version comes from
+`pubspec.yaml`.
+
+Casa already has Flutter, CocoaPods, Xcode, `~/Library/Keychains/build.keychain-db`
+and `~/asc-certs/.kc-pass`. The App Store Connect key is read on the x86 host from
+1Password (`k8s-pocharlies`, item "App Store Connect API — llm-status-ios CI") and
+sent over ssh stdin, never as an argument or a file:
+
+```bash
+I=op://wfovwhcnq22jzbhaaupp24fb2y/2lq4bcvdv7yzmljrhknjz3ievy
+{ printf 'export ASC_KEY_ID=%q ASC_ISSUER_ID=%q ASC_PRIVATE_KEY=%q\n' \
+    "$(op-secret $I/key_id)" "$(op-secret $I/issuer_id)" "$(op-secret $I/private_key_p8)"
+  cat <<'EOF'
+main() {
+  set -euo pipefail
+  export PATH="/opt/homebrew/bin:$PATH" LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
+  mkdir -p ~/builds && cd ~/builds
+  [ -d conduit-testflight ] || git clone -q https://github.com/pocharlies-org/conduit conduit-testflight
+  cd conduit-testflight && git fetch -q origin main && git checkout -qf --detach origin/main && git log -1 --oneline
+  caffeinate -is bash Scripts/testflight.sh subir
+}
+main </dev/null; exit
+EOF
+} | ssh -o ServerAliveInterval=30 mac 'bash -s'
+```
+
+The run ends with `build <N> en el grupo de pruebas`. An `aviso:` line instead
+means the upload went through but the group assignment has to be done in App
+Store Connect. `ensayo` instead of `subir` archives and exports without uploading.
+
+`mac-build` cannot publish today (measured 2026-12-28): its `xcode-select` points
+to the Command Line Tools and Dart native-asset hooks do not inherit
+`DEVELOPER_DIR`, so the `objective_c` hook finds no iOS SDK. On a Mac with no
+CocoaPods cache, `pod install` also fails because `download.onnxruntime.ai`
+serves a certificate for another host name; Casa has both pods cached.
 
 ## Localization
 
