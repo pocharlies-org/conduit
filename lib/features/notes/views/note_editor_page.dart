@@ -742,13 +742,18 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
           setState(() => _isSaving = false);
         }
       }
-    } on NoteWriteDeniedException {
+    } on NoteWriteDeniedException catch (error) {
       // Access went away since the note loaded. Keep the draft on screen,
       // stop autosaving it, and leave the choice to the user.
       _saveDebounce?.cancel();
       if (mounted) {
         setState(() {
           _isSaving = false;
+          if (error.pageCount > 1) {
+            _note = _note?.copyWith(
+              data: _note!.data.copyWith(pageCount: error.pageCount),
+            );
+          }
           _writeRefused = true;
         });
       }
@@ -802,7 +807,7 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
   /// for the share operation itself.
   Future<void> _shareNote() async {
     final note = _note;
-    if (note == null || _readOnly) return;
+    if (note == null || !_canWrite) return;
     if (!_isOpenSessionCurrent) {
       _showError(AppLocalizations.of(context)!.noteSessionChangedNotice);
       return;
@@ -2310,7 +2315,11 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
   String? _accessNotice(AppLocalizations l10n) {
     final note = _note;
     if (note == null) return null;
-    if (_writeRefused) return l10n.noteAccessRevokedNotice;
+    if (_writeRefused) {
+      return _hasPages
+          ? l10n.noteMultiPageNotice
+          : l10n.noteAccessRevokedNotice;
+    }
     return switch (noteWriteAccess(note, accountId: _openUserId)) {
       NoteWriteAccess.allowed => _hasPages ? l10n.noteMultiPageNotice : null,
       NoteWriteAccess.denied => switch (_sharedOwnerName(note)) {

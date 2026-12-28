@@ -293,21 +293,25 @@ Map<String, dynamic> noteCreateData(Map<String, dynamic> data) {
 
 /// The body of a note update. `content` is written to the note's only page;
 /// with several pages it is the server's join of them and is never sent back.
+/// An empty `files` is left out: 0.14 refuses the key, and a note created
+/// offline stores `files: null`.
 Map<String, dynamic> noteUpdateBody(Map<String, dynamic> body) {
   final data = body['data'];
   if (data is! Map) return body;
   final pages = data['pages'];
-  if (pages is! List) return body;
-  final single = pages.length == 1 ? pages.single : null;
+  final paged = pages is List;
+  final single = paged && pages.length == 1 ? pages.single : null;
   return {
     ...body,
     if (single is Map) 'page_id': single['id'],
     'data': {...data}
       ..removeWhere(
-        (key, _) =>
+        (key, value) =>
+            (key == 'files' &&
+                (value == null || (paged && value is List && value.isEmpty))) ||
             key == 'pages' ||
             _serverDerivedNoteKeys.contains(key) ||
-            (key == 'content' && pages.length > 1),
+            (key == 'content' && paged && pages.length > 1),
       ),
   };
 }

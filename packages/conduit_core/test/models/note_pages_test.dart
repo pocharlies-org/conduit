@@ -40,15 +40,19 @@ void main() {
     check(body['data'] as Map).deepEquals({'versions': <dynamic>[]});
   });
 
-  test('a server without pages gets the body unchanged', () {
-    final body = {
+  test('a row without pages sends no null files and no page', () {
+    final body = noteUpdateBody({
       'data': {
         'content': {'md': 'x'},
         'files': null,
       },
-    };
+    });
 
-    check(noteUpdateBody(body)).identicalTo(body);
+    check(body).deepEquals({
+      'data': {
+        'content': {'md': 'x'},
+      },
+    });
   });
 
   test('a copy keeps several pages and rebuilds a single one', () {
