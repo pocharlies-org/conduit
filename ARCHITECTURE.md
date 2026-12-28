@@ -11,7 +11,8 @@ Base compartida: API del servidor (`/api/v1/*`, `tool_server.connections`). Se c
   (OWU-134; el canje de token solo admite usuarios del grupo `/edani-users`); ruta bearer `/api/*` (`dgx-infra`
   `ingressroute.yaml`, OWU-95). También admite servidores OpenAI compatibles, Ollama y Hermes. El canje responde
   400 tanto a un token que no admite como a un fallo de Open WebUI contra Keycloak: la app pide elegir cuenta, pero no
-  borra el refresh token.
+  borra el refresh token. Desde 0.14 las «tasks» son «runs»: parar una sola respuesta (`/api/v1/runs/{id}/cancel`) es
+  solo de administrador; parar el chat entero, de cualquiera.
 - Upstream `cogwheel0/conduit` (fork). Submódulos en `third_party/`; `openwebui-src/` solo como referencia.
 - Dependen de él: `dgx-infra/k8s/apps/chat/aasa.yaml` (equipo y bundle: cambian a la vez).
 
