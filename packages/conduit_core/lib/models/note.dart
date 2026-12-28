@@ -2,6 +2,8 @@
 
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'package:conduit_core/features/notes/utils/note_attachment_links.dart';
+
 part 'note.freezed.dart';
 part 'note.g.dart';
 
@@ -160,6 +162,18 @@ sealed class Note with _$Note {
   /// Get the markdown content of the note
   String get markdownContent => data.content.md;
 
+  /// The files attached to the note: those linked from its text (Open WebUI
+  /// 0.14) and those an older server keeps in `data.files`.
+  List<Map<String, dynamic>> get attachments {
+    final legacy = data.files ?? const <Map<String, dynamic>>[];
+    final ids = {for (final file in legacy) file['id']?.toString()};
+    return [
+      ...legacy,
+      for (final file in noteLinkedFiles(markdownContent))
+        if (!ids.contains(file['id'])) file,
+    ];
+  }
+
   /// Get markdown suitable for list previews.
   ///
   /// Cached list rows intentionally avoid materializing the full note body, so
@@ -293,8 +307,9 @@ Map<String, dynamic> noteCreateData(Map<String, dynamic> data) {
 
 /// The body of a note update. `content` is written to the note's only page;
 /// with several pages it is the server's join of them and is never sent back.
-/// An empty `files` is left out: 0.14 refuses the key, and a note created
-/// offline stores `files: null`.
+/// `files` is left out of a paged note's update, as 0.14 refuses the key (its
+/// content links the attachments), and so is the `null` a note created offline
+/// stores.
 Map<String, dynamic> noteUpdateBody(Map<String, dynamic> body) {
   final data = body['data'];
   if (data is! Map) return body;
@@ -307,8 +322,7 @@ Map<String, dynamic> noteUpdateBody(Map<String, dynamic> body) {
     'data': {...data}
       ..removeWhere(
         (key, value) =>
-            (key == 'files' &&
-                (value == null || (paged && value is List && value.isEmpty))) ||
+            (key == 'files' && (value == null || paged)) ||
             key == 'pages' ||
             _serverDerivedNoteKeys.contains(key) ||
             (key == 'content' && paged && pages.length > 1),

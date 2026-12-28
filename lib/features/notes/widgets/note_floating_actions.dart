@@ -18,6 +18,7 @@ class NoteFloatingActions extends StatelessWidget {
     required this.isUploadingAudio,
     required this.isEnhancing,
     required this.onVoicePressed,
+    required this.onAttachFile,
     required this.onEnhance,
     required this.onGenerateTitle,
   });
@@ -26,6 +27,7 @@ class NoteFloatingActions extends StatelessWidget {
   final bool isUploadingAudio;
   final bool isEnhancing;
   final VoidCallback onVoicePressed;
+  final VoidCallback onAttachFile;
   final VoidCallback onEnhance;
   final VoidCallback onGenerateTitle;
 
@@ -35,7 +37,6 @@ class NoteFloatingActions extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
 
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         _FloatingActionButton(
           nativeSymbol: isRecording ? 'stop.fill' : 'mic.fill',
@@ -47,6 +48,16 @@ class NoteFloatingActions extends StatelessWidget {
           tooltip: isRecording ? l10n.stopRecording : l10n.voiceOptions,
           onPressed: isUploadingAudio ? null : onVoicePressed,
         ),
+        const SizedBox(width: Spacing.sm),
+        _FloatingActionButton(
+          nativeSymbol: 'paperclip',
+          icon: Platform.isIOS
+              ? CupertinoIcons.paperclip
+              : Icons.attach_file_rounded,
+          tooltip: l10n.noteAttachFile,
+          onPressed: isUploadingAudio ? null : onAttachFile,
+        ),
+        const Spacer(),
         _FloatingActionButton(
           nativeSymbol: 'sparkles',
           icon: Platform.isIOS
