@@ -9,7 +9,7 @@ import 'system_browser_auth.dart';
 ///
 /// Null when the person dismissed the sheet; [OwuiLoginException] when the
 /// server refused (the realm's error, another attempt's `state`, a code that
-/// no longer holds, an exchange that answers 401/403).
+/// no longer holds, an exchange that answers 400/401/403).
 Future<OwuiSignIn?> runPkceSignIn({bool chooseAccount = false}) async {
   final config = homeOwuiConfig;
   final pkce = generatePkcePair();

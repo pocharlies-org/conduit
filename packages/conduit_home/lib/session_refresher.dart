@@ -13,8 +13,8 @@ import 'package:conduit_core/utils/debug_logger.dart';
 /// stored one. No password, no browser sheet.
 ///
 /// Only a definitive rejection (400/401 from Keycloak, 401/403 from the
-/// exchange) drops the refresh token: a network failure leaves it in place,
-/// because signing the person out over a bad minute of coverage is worse than
+/// exchange) drops the refresh token: a network failure or an exchange 400
+/// leaves it in place, because signing the person out over a bad minute of coverage is worse than
 /// failing this one request.
 final class SessionRefresher {
   SessionRefresher({
@@ -62,7 +62,7 @@ final class SessionRefresher {
     } on OwuiLoginException catch (error) {
       // Revoked or expired: only a fresh login gets a working session.
       DebugLogger.auth('session refresh refused: $error');
-      await _forgetRefreshToken();
+      if (!error.keepsRefreshToken) await _forgetRefreshToken();
       return null;
     } catch (error) {
       // Transport failure: keep the refresh token for the next attempt.

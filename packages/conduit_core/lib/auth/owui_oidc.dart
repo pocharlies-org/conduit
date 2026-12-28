@@ -67,13 +67,20 @@ final class OwuiSignIn {
 
 /// Login has to start again: the code or the refresh token no longer holds.
 final class OwuiLoginException implements Exception {
-  const OwuiLoginException(this.message, {this.accountRefused = false});
+  const OwuiLoginException(
+    this.message, {
+    this.accountRefused = false,
+    this.keepsRefreshToken = false,
+  });
 
   final String message;
 
   /// The server refused this account, so signing in again with the same one
   /// would fail the same way.
   final bool accountRefused;
+
+  /// The refusal is not final: the stored refresh token stays.
+  final bool keepsRefreshToken;
 
   @override
   String toString() => message;
