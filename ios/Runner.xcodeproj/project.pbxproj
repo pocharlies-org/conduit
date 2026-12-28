@@ -1521,6 +1521,7 @@
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.morenoibanez.chat;
 				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
 				PRODUCT_BUNDLE_IDENTIFIER = com.morenoibanez.chat.watch;
+				PROVISIONING_PROFILE_SPECIFIER = "e-Dani Chat Watch App Store (CI)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
@@ -1547,6 +1548,7 @@
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.morenoibanez.chat;
 				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
 				PRODUCT_BUNDLE_IDENTIFIER = com.morenoibanez.chat.watch;
+				PROVISIONING_PROFILE_SPECIFIER = "e-Dani Chat Watch App Store (CI)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
