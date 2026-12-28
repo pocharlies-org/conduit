@@ -2,7 +2,7 @@
 
 ## Producto y clientes
 Chat de la casa sobre Open WebUI (chat.e-dani.com). Clientes: web Open WebUI (Svelte, `dgx-infra/k8s/apps/chat`),
-este repo (Flutter, iOS/iPad y Android; bundle `com.morenoibanez.chat`), `openwebui-ios` (SwiftUI, sin uso).
+este repo (Flutter, iOS/iPad y Android; bundle `com.morenoibanez.chat`; Apple Watch en SwiftUI, watchOS 10), `openwebui-ios` (SwiftUI, sin uso).
 Base compartida: API del servidor (`/api/v1/*`, `tool_server.connections`). Se comparte el criterio, no el código.
 
 ## Dependencias

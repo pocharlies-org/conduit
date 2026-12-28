@@ -54,11 +54,16 @@ Map<String, String> watchLinkContext({
 
 /// The account's default model, only if the server itself offers it.
 String? _watchModelId(Ref ref) {
-  final models = ref.watch(modelsProvider).value ?? const <Model>[];
+  final catalog = ref.watch(modelsProvider);
+  // While it reloads, or after a failed reload, it still holds the previous list.
+  if (catalog.isLoading || catalog.hasError) return null;
+  final models = catalog.value ?? const <Model>[];
   if (models.isEmpty) return null;
-  final preferred = ref.watch(
-    appSettingsProvider.select((settings) => settings.defaultModel),
-  );
+  final personal = ref.watch(personalizationSettingsProvider);
+  // Server default first, as the model selector does. Never one still reloading.
+  final preferred =
+      (personal.isLoading ? null : personal.asData?.value.defaultModelId) ??
+      ref.watch(appSettingsProvider.select((settings) => settings.defaultModel));
   return models.any((model) => model.id == preferred)
       ? preferred
       : models.first.id;

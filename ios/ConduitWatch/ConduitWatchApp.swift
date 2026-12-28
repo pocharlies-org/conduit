@@ -29,7 +29,11 @@ struct AskView: View {
   @ViewBuilder private var content: some View {
     switch model.link {
     case .signedOut:
-      Text("Open openChat on your iPhone and sign in.")
+      if let failure = model.failure {
+        Text(failure.message)
+      } else {
+        Text("Open openChat on your iPhone and sign in.")
+      }
     case .unsupported:
       Text("Your server is not supported on Apple Watch.")
     case .ready:
