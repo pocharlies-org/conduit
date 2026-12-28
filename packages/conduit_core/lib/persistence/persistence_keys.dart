@@ -46,6 +46,9 @@ final class PreferenceKeys {
   /// after a process death or incomplete secure-storage cleanup.
   static const String incompleteLogoutFence = 'incomplete_logout_fence_v1';
 
+  /// The account whose session the embedded web holds.
+  static const String webShellSessionOwner = 'web_shell_session_owner_v1';
+
   /// Set when a full sign-out could not delete every Open WebUI account
   /// database. The next start deletes them before any can open.
   static const String pendingAccountDatabaseWipe =

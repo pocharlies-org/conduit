@@ -338,6 +338,7 @@ class _SidebarPageState extends ConsumerState<SidebarPage> {
             ref
                 .read(workspaceSearchQueryProvider.notifier)
                 .set(ref.read(sidebarSearchFieldControllerProvider).text);
+            closeSidebarDrawerIfOverlay(context);
             NavigationService.router.push(Routes.search);
           },
         ),
@@ -367,7 +368,10 @@ class _SidebarPageState extends ConsumerState<SidebarPage> {
         iosSymbol: 'globe',
         icon: Icons.language,
         tintColor: defaultTint,
-        onPressed: () => NavigationService.router.push(Routes.web),
+        onPressed: () {
+          closeSidebarDrawerIfOverlay(context);
+          NavigationService.router.push(Routes.web);
+        },
       ),
       ...contextualActions,
       if (createAction != null)

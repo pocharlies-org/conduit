@@ -13,6 +13,8 @@ import '../../../platform/webview_cookie_helper.dart';
 
 import 'package:conduit_core/auth/webview_origin.dart';
 import 'package:conduit_core/models/server_config.dart';
+import 'package:conduit_core/persistence/persistence_keys.dart';
+import 'package:conduit_core/persistence/preferences_store.dart';
 import 'package:conduit_core/utils/debug_logger.dart';
 
 import '../../../shared/theme/theme_extensions.dart';
@@ -650,6 +652,7 @@ class _ProxyAuthPageState extends ConsumerState<ProxyAuthPage> {
     var webViewDataReady =
         await WebViewCookieHelper.ensurePendingLogoutDataCleared();
     if (webViewDataReady && widget.config.freshSession) {
+      await PreferencesStore.remove(PreferenceKeys.webShellSessionOwner);
       webViewDataReady =
           await WebViewCookieHelper.clearCookies() &&
           await WebViewCookieHelper.clearWebsiteData();

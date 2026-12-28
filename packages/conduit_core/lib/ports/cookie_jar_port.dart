@@ -36,9 +36,9 @@ abstract interface class CookieJarPort {
   /// Cookies and website data together. True when nothing remains.
   Future<bool> clearAll();
 
-  /// Finishes a purge queued by an earlier, possibly failed, sign-out.
+  /// Finishes a purge queued by an earlier sign-out or account change.
   ///
-  /// Distinct from [clearAll]: this is the "did the last logout actually
+  /// Distinct from [clearAll]: this is the "did the last purge actually
   /// complete" boundary that must hold before a new auth surface opens. It is
   /// a no-op, returning true, when nothing is pending.
   Future<bool> completePendingClear();

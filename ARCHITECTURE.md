@@ -26,6 +26,10 @@ Riverpod 3.4 con codegen, go_router 18, dio 5, drift, freezed, pigeon (`pigeons/
   La web lleva su propia sesión: la app no le entrega el token nativo (DGX-2624). En chat.e-dani.com entra por la
   SSO del borde (oauth2-proxy-chat + trusted-header), que el WebView conserva; el login PKCE de la app usa el
   navegador del sistema y no la comparte, así que la web pide login la primera vez.
+  La sesión de la web es de la cuenta que la abrió (`PreferenceKeys.webShellSessionOwner`); `WebShellPage` vacía el
+  WebView antes de cargar para cualquier otra. `_enterAccountBoundary` y `_logoutInternal` lo purgan además al salir
+  (DGX-2627). Una página abierta desde la barra lateral la cierra antes
+  (`closeSidebarDrawerIfOverlay`), o queda por debajo.
 - `ios/Runner/StartVoiceCallIntent.swift` se compila en Runner y en `ConduitWidgetExtension` (control de iOS 18).
 - Notas: desde Open WebUI 0.14 el servidor guarda `data.pages` y rechaza un guardado que las incluya. Las actualizaciones
   pasan por `noteUpdateBody`, y las altas que reenvían `data` guardada, por `noteCreateData`
