@@ -21,6 +21,36 @@ import 'package:test/test.dart';
 
 /// A minimal [HttpClientAdapter] that lets tests specify the exact response
 /// for the next request.
+/// Answers each request by path and records the paths asked.
+class _RouteAdapter implements HttpClientAdapter {
+  _RouteAdapter(this.answer);
+
+  final (int, String) Function(String path) answer;
+  final paths = <String>[];
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelOnError,
+  ) async {
+    paths.add(options.path);
+    final (status, body) = answer(options.path);
+    return ResponseBody.fromString(
+      body,
+      status,
+      headers: {
+        'content-type': [
+          body.startsWith('<') ? 'text/html' : 'application/json',
+        ],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
 class _FakeAdapter implements HttpClientAdapter {
   _FakeAdapter({
     required this.statusCode,
@@ -495,6 +525,37 @@ void main() {
   // -----------------------------------------------------------------------
   // 1. taskSocket classification from JSON with task_id
   // -----------------------------------------------------------------------
+  group('Open WebUI 0.14 run routes', () {
+    test('a web page or a 404 on the old task route asks the runs route',
+        () async {
+      for (final old in const [(200, '<!doctype html>'), (404, '{}')]) {
+        final adapter = _RouteAdapter(
+          (path) => path.startsWith('/api/tasks/')
+              ? old
+              : (200, '{"run_ids":["run-1"]}'),
+        );
+        final api = _buildApiServiceForTest(adapter);
+
+        check(await api.getTaskIdsByChat('chat-1')).deepEquals(['run-1']);
+        check(adapter.paths.last).equals('/api/v1/chats/chat-1/runs');
+      }
+    });
+
+    test('stop moves to the runs route on 405 and keeps other errors', () async {
+      final moved = _RouteAdapter(
+        (path) => path.startsWith('/api/tasks/') ? (405, '{}') : (200, '{}'),
+      );
+      await _buildApiServiceForTest(moved).stopTasksByChat('chat-1');
+      check(moved.paths.last).equals('/api/v1/chats/chat-1/runs/cancel');
+
+      final broken = _RouteAdapter((_) => (500, '{}'));
+      await check(
+        _buildApiServiceForTest(broken).stopTasksByChat('chat-1'),
+      ).throws<DioException>();
+      check(broken.paths).deepEquals(['/api/tasks/chat/chat-1/stop']);
+    });
+  });
+
   group('stopTask', () {
     test('posts to the task route and resolves only when the server reports '
         'the task stopped', () async {
@@ -677,6 +738,26 @@ void main() {
         check(session.abort).isNotNull();
       },
     );
+
+    test('Open WebUI 0.14 run_ids is a background run, not a finished '
+        'JSON answer', () async {
+      final adapter = _FakeAdapter.json({
+        'status': true,
+        'run_ids': ['run-1'],
+        'chat_id': 'chat-1',
+      });
+      final api = _buildApiServiceForTest(adapter);
+
+      final session = await api.sendMessageSession(
+        messages: _minimalMessages,
+        model: _model,
+        conversationId: 'chat-1',
+        sessionIdOverride: 'socket-1',
+      );
+
+      check(session.transport).equals(ChatCompletionTransport.taskSocket);
+      check(session.taskIds).deepEquals(['run-1']);
+    });
 
     test('a multi-model request is ONE POST that lists every answer in order '
         'and keeps every task the server returns', () async {

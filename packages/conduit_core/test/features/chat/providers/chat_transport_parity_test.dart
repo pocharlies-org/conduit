@@ -882,8 +882,9 @@ void main() {
       },
     );
 
+    for (final cancelEvent in ['chat:tasks:cancel', 'chat:runs:cancel']) {
     test(
-      'chat:tasks:cancel fires onChatActiveChanged(chatId, false)',
+      '$cancelEvent fires onChatActiveChanged(chatId, false)',
       () async {
         final log = _CallbackLog();
         final registrar = FakeSocketInjector();
@@ -904,7 +905,7 @@ void main() {
         );
 
         registrar.emitChatEvent(
-          'chat:tasks:cancel',
+          cancelEvent,
           <String, dynamic>{},
           conversationId: 'conv-1',
           sessionId: 'sess-1',
@@ -918,6 +919,7 @@ void main() {
         check(activeEvents).contains(('conv-1', false));
       },
     );
+    }
 
     test(
       'terminal chat:message:error fires onChatActiveChanged(chatId, false)',

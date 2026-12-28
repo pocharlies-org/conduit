@@ -639,26 +639,37 @@ mixin _ChatCompletionsApi on _ApiServiceBase {
   }
 
   Future<void> stopTasksByChat(String chatId) async {
+    final encodedChatId = Uri.encodeComponent(chatId);
     try {
-      final encodedChatId = Uri.encodeComponent(chatId);
       await _dio.post('/api/tasks/chat/$encodedChatId/stop');
-    } catch (e) {
-      rethrow;
+    } on DioException catch (e) {
+      if (!_isMissingRoute(e)) rethrow;
+      await _dio.post('/api/v1/chats/$encodedChatId/runs/cancel');
     }
   }
 
   Future<List<String>> getTaskIdsByChat(String chatId) async {
     try {
-      final resp = await _dio.get('/api/tasks/chat/$chatId');
-      final data = resp.data;
+      final data = (await _dio.get('/api/tasks/chat/$chatId')).data;
       if (data is Map && data['task_ids'] is List) {
         return (data['task_ids'] as List).map((e) => e.toString()).toList();
       }
-      return const [];
-    } catch (e) {
-      rethrow;
+    } on DioException catch (e) {
+      if (!_isMissingRoute(e)) rethrow;
     }
+    // Open WebUI 0.14 renamed tasks to runs; the old GET route answers with
+    // the web page or a 404.
+    final data = (await _dio.get(
+      '/api/v1/chats/${Uri.encodeComponent(chatId)}/runs',
+    )).data;
+    if (data is Map && data['run_ids'] is List) {
+      return (data['run_ids'] as List).map((e) => e.toString()).toList();
+    }
+    return const [];
   }
+
+  bool _isMissingRoute(DioException e) =>
+      e.response?.statusCode == 404 || e.response?.statusCode == 405;
 
   Future<List<String>> resolveChatMessageToolCall({
     required String chatId,
@@ -678,7 +689,7 @@ mixin _ChatCompletionsApi on _ApiServiceBase {
     );
     final data = response.data;
     if (data is! Map) return const <String>[];
-    final rawTaskIds = data['task_ids'];
+    final rawTaskIds = data['task_ids'] ?? data['run_ids'];
     final taskIds = rawTaskIds is List
         ? rawTaskIds
               .map((value) => value?.toString().trim() ?? '')

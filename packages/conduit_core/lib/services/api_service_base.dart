@@ -1964,7 +1964,8 @@ abstract class _ApiServiceBase {
   }) {
     // A multi-model request returns one task per answer, in request order.
     final taskIds = <String>[];
-    final rawTaskIds = json['task_ids'];
+    // Open WebUI 0.14 renamed tasks to runs.
+    final rawTaskIds = json['task_ids'] ?? json['run_ids'];
     if (rawTaskIds is List) {
       for (final raw in rawTaskIds) {
         final id = raw?.toString().trim() ?? '';
