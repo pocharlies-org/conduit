@@ -61,6 +61,8 @@ import 'package:conduit_core/services/message_rating.dart';
 import '../../../shared/widgets/themed_dialogs.dart';
 
 import '../../../shared/utils/external_link_launcher.dart';
+import '../../../shared/services/navigation_service.dart';
+import '../../web_shell/views/web_shell_page.dart';
 
 import 'package:conduit_core/utils/debug_logger.dart';
 
