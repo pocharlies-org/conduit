@@ -157,7 +157,7 @@ that.
   code with PKCE), and the app keeps the Open WebUI session token it exchanges
   for.
 - **Credentials in Keychain or Keystore**, never plain-text local storage.
-- **Tracks upstream**: Conduit supports Open WebUI 0.11.
+- **Tracks upstream**: Conduit supports Open WebUI up to 0.14.3.
 
 ## Getting started
 

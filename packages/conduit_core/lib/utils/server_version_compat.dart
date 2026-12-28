@@ -1,8 +1,9 @@
 /// Compatibility gate for the Open WebUI server this app talks to.
 ///
-/// Conduit tracks the Open WebUI API surface via the vendored `openwebui-src/`
-/// submodule. When the upstream server jumps ahead of what this build has been
-/// validated against, endpoints and payloads can drift in ways that silently
+/// Conduit tracks the Open WebUI API surface of the deployed server (the vendored
+/// `openwebui-src/` submodule can lag behind it). When a server jumps ahead of
+/// what this build has been validated against, endpoints and payloads can drift
+/// in ways that silently
 /// break the app. Rather than fail in confusing ways deep in a feature, the app
 /// surfaces a clear compatibility warning for servers newer than
 /// [maxSupportedVersion] while still allowing the user to continue.
@@ -15,12 +16,12 @@ class ServerVersionCompat {
   /// The newest Open WebUI server version this app build is known to support.
   ///
   /// Servers reporting a `/api/config` `version` strictly greater than this are
-  /// shown a compatibility warning. Bump this (and re-verify against
-  /// `openwebui-src/`) whenever a newer server release is validated.
-  static const String maxSupportedVersion = '0.12.3';
+  /// shown a compatibility warning. Bump this (and re-verify against that
+  /// server release's source) whenever a newer one is validated.
+  static const String maxSupportedVersion = '0.14.3';
 
   /// Parsed [maxSupportedVersion] components: `[major, minor, patch]`.
-  static const List<int> _maxSupported = [0, 12, 3];
+  static const List<int> _maxSupported = [0, 14, 3];
 
   /// Whether [rawVersion] is within the supported range (<= [maxSupportedVersion]).
   ///
