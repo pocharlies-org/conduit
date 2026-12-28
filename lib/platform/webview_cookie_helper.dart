@@ -101,15 +101,15 @@ class WebViewCookieHelper {
   static Future<void> waitForPendingDataOperations() =>
       _dataOperationTail ?? Future<void>.value();
 
-  /// True when a logout full-data purge failed in this process, or its durable
+  /// True when a full-data purge failed in this process, or the durable
   /// incomplete-logout marker still requires recovery after a restart.
   static bool get requiresSuccessfulFullClear =>
       _fullClearRequired ||
       PreferencesStore.getBool(PreferenceKeys.incompleteLogoutFence) == true;
 
   /// Establishes a successful full-data boundary before a new auth WebView is
-  /// created. Ordinary proxy navigation preserves cookies; only a prior failed
-  /// or incomplete logout causes this method to purge them.
+  /// created. Ordinary proxy navigation preserves cookies; only a failed purge
+  /// or an incomplete logout causes this method to purge them.
   static Future<bool> ensurePendingLogoutDataCleared({
     @visibleForTesting Future<bool> Function()? clearAllDataForTesting,
   }) {
