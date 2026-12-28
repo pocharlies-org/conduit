@@ -4,7 +4,6 @@ import 'package:conduit_core/models/tool.dart';
 import 'package:conduit_core/models/toggle_filter.dart';
 import 'package:conduit_core/features/auth/providers/unified_auth_providers.dart';
 import 'package:conduit_core/features/chat/providers/chat_providers.dart';
-import 'package:conduit_core/navigation/routes.dart';
 import 'package:conduit/features/chat/services/ios_keyboard_attachment_bridge.dart';
 import 'package:conduit/features/chat/widgets/composer_overflow_items.dart';
 import 'package:conduit/features/chat/widgets/modern_chat_input.dart';

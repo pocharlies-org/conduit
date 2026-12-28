@@ -13,7 +13,6 @@ import 'package:conduit_core/features/integrations/providers/personal_connection
 import 'package:conduit_core/features/tools/providers/tools_providers.dart';
 
 import 'package:conduit_core/features/chat/providers/chat_providers.dart';
-import 'package:conduit_core/navigation/routes.dart';
 import '../../../shared/services/navigation_service.dart';
 
 class ComposerOverflowActionIds {
