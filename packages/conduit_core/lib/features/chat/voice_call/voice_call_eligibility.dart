@@ -75,7 +75,7 @@ final voiceCallEligibilityProvider = Provider<VoiceCallEligibility>((ref) {
 /// default-model selection has finished hydrating.
 Future<VoiceCallEligibility> resolveVoiceCallEligibility(
   Ref ref, {
-  Duration readinessTimeout = const Duration(seconds: 3),
+  Duration readinessTimeout = const Duration(seconds: 10),
   Future<void>? cancellationSignal,
   bool Function()? cancellationRequested,
 }) async {
