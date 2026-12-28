@@ -74,7 +74,7 @@ final class OwuiOidc {
 
   /// Swaps the edani access token for the Open WebUI JWT the API accepts.
   ///
-  /// The edani token travels only here, in the body. A 401/403 means the
+  /// The edani token travels only here, in the body. A 400/401/403 means the
   /// server will not accept it (unknown account, revoked, out of the 10/60 s
   /// rate limit): the caller sends the person back to the login instead of
   /// retrying blind.
@@ -90,7 +90,9 @@ final class OwuiOidc {
       ),
     );
     final status = response.statusCode ?? 0;
-    if (status == 401 || status == 403) {
+    // 400 is Open WebUI's answer to a token it will not take: introspection
+    // reports an account outside the client's audience as inactive.
+    if (status == 400 || status == 401 || status == 403) {
       throw const OwuiLoginException(
         'token exchange refused',
         accountRefused: true,
