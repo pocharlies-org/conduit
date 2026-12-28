@@ -7,6 +7,7 @@ import 'package:conduit_core/features/chat/providers/chat_providers.dart';
 import 'package:conduit_core/features/chat/realtime_call/realtime_bridge_transport.dart';
 import 'package:conduit_core/features/chat/realtime_call/realtime_call_availability.dart';
 import 'package:conduit_core/features/chat/realtime_call/realtime_call_ports.dart';
+import 'package:conduit_core/features/chat/realtime_call/realtime_call_prompt.dart';
 import 'package:conduit_core/features/chat/voice_call/voice_call_eligibility.dart';
 import 'package:conduit_core/features/chat/voice_mode/chat_voice_mode_controller.dart';
 import 'package:conduit_core/models/chat_message.dart';
@@ -2549,9 +2550,20 @@ void main() {
       VoiceCallKitPort? callKit,
       Future<void>? routeFound,
       void Function()? onRouteAsked,
+      _FakeScreenCapture? screen,
     }) {
       final container = ProviderContainer(
         overrides: [
+          // A delegated turn goes through the chat's own send.
+          if (screen != null) ...[
+            ...openWebUiStorageOpenOverrides(),
+            authNavigationStateProvider.overrideWithValue(
+              AuthNavigationState.authenticated,
+            ),
+            selectedModelProvider.overrideWithValue(_model),
+            reviewerModeProvider.overrideWithValue(true),
+            screenCaptureProvider.overrideWithValue(screen),
+          ],
           appSettingsProvider.overrideWithValue(const AppSettings()),
           voiceModeInputProvider.overrideWithValue(input),
           voiceModeSpeechProvider.overrideWithValue(_FakeTextToSpeechService()),
@@ -2620,6 +2632,61 @@ void main() {
       check(audio.stopped).isTrue();
       check(container.read(chatVoiceModeControllerProvider).isActive)
           .isFalse();
+    });
+
+    test('a request the voice delegates carries the shared screen', () async {
+      final container = realtimeContainer(screen: _FakeScreenCapture());
+      final controller = container.read(
+        chatVoiceModeControllerProvider.notifier,
+      );
+      await controller.start(
+        startNewConversation: false,
+        admittedModel: _model,
+      );
+      await controller.toggleScreenShare();
+
+      for (final type in [
+        'input_audio_buffer.speech_started',
+        'input_audio_buffer.speech_stopped',
+      ]) {
+        bridge.inbox.add({'type': type, 'item_id': 'item-1'});
+      }
+      bridge.inbox.add({
+        'type': 'conversation.item.input_audio_transcription.completed',
+        'item_id': 'item-1',
+        'transcript': 'What is on my screen?',
+      });
+      bridge.inbox.add({
+        'type': 'response.created',
+        'response': {
+          'id': 'resp-1',
+          'metadata': {'input_item_id': 'item-1'},
+        },
+      });
+      bridge.inbox.add({
+        'type': 'response.output_item.done',
+        'response_id': 'resp-1',
+        'item': {
+          'type': 'function_call',
+          'status': 'completed',
+          'name': kDelegateFunctionName,
+          'call_id': 'fn-1',
+          'arguments': '{"request":"describe the screen"}',
+        },
+      });
+      await _until(
+        () => container
+            .read(chatMessagesProvider)
+            .any((message) => message.role == 'user'),
+      );
+
+      check(
+        container
+            .read(chatMessagesProvider)
+            .firstWhere((message) => message.role == 'user')
+            .attachmentIds,
+      ).isNotNull().deepEquals(['data:image/jpeg;base64,AQID']);
+      await controller.stop();
     });
 
     test('a realtime call follows its own chat and ends when another opens',

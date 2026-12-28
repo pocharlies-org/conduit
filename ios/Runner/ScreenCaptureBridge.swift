@@ -12,6 +12,9 @@ final class ScreenCaptureBridge: NSObject, ConduitBridge, ScreenCaptureHostApi {
   private var appGroup: String?
   private var frameURL: URL?
   private var isSharing = false
+  /// Whether a call still asks for the screen: a broadcast the user starts
+  /// after it stopped asking is ended at once.
+  private var wanted = false
   private var picker: RPSystemBroadcastPickerView?
 
   func attach(to host: ConduitBridgeHost) {
@@ -33,6 +36,12 @@ final class ScreenCaptureBridge: NSObject, ConduitBridge, ScreenCaptureHostApi {
   }
 
   private func sharingChanged(_ sharing: Bool) {
+    if sharing && !wanted {
+      if let appGroup {
+        ScreenShareSignal.post(ScreenShareSignal.stop, group: appGroup)
+      }
+      return
+    }
     isSharing = sharing
     flutterApi?.onSharingChanged(sharing: sharing) { _ in }
   }
@@ -51,11 +60,13 @@ final class ScreenCaptureBridge: NSObject, ConduitBridge, ScreenCaptureHostApi {
       completion(.success(.denied))
       return
     }
+    wanted = true
     button.sendActions(for: .touchUpInside)
     completion(.success(.awaitingUser))
   }
 
   func stop() throws {
+    wanted = false
     isSharing = false
     if let appGroup {
       ScreenShareSignal.post(ScreenShareSignal.stop, group: appGroup)

@@ -161,6 +161,7 @@ final class ChatBridgeCallHost implements BridgeCallHost {
     // The voice itself only hears; the chat model is the one that sees.
     final screen = await _screenAttachments?.call();
     if (!_inCallChat) throw StateError("The call's chat is not open.");
+    if (_ref.read(isChatStreamingProvider)) return const _DeferredTurn();
     final sending = durableSend(
       _ref,
       text,

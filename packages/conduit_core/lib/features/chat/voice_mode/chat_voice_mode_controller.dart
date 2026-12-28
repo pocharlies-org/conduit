@@ -21,7 +21,6 @@ import 'package:conduit_core/models/model.dart';
 import 'package:conduit_core/models/conversation.dart';
 import 'package:conduit_core/providers/app_providers.dart'
     show
-        modelSupportsVision,
         activeConversationProvider,
         isActiveConversationInPlaceRemap,
         selectedModelProvider,
@@ -788,7 +787,7 @@ class ChatVoiceModeController extends Notifier<ChatVoiceModeSnapshot> {
       state = state.copyWith(isSharingScreen: false);
       return;
     }
-    if (!modelSupportsVision(ref.read(selectedModelProvider))) {
+    if (ref.read(visionCapableModelsProvider).isEmpty) {
       _notice(ChatVoiceModeNotice.screenShareNeedsVision);
       return;
     }
@@ -840,7 +839,7 @@ class ChatVoiceModeController extends Notifier<ChatVoiceModeSnapshot> {
   Future<List<String>?> _screenAttachments() async {
     if (!state.isSharingScreen) return null;
     // The model can change in the middle of a call.
-    if (!modelSupportsVision(ref.read(selectedModelProvider))) {
+    if (ref.read(visionCapableModelsProvider).isEmpty) {
       _notice(ChatVoiceModeNotice.screenShareNeedsVision);
       return null;
     }
