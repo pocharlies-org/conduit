@@ -35,4 +35,6 @@ Lógica sin UI en `conduit_core` (Riverpod sin Flutter); UI en `lib/features/<á
 
 ## CI, entrega y trampas
 Tronco `main`; no se despliega en el clúster. `ci.yml` y `release.yml` están saltados en el fork (INFRA-1218):
-la evidencia se pega en la PR. No hay publicación automática a TestFlight. Cada divergencia encarece traer upstream.
+la evidencia se pega en la PR. No hay publicación automática a TestFlight. En iOS y Android
+`socket_io_client` solo habla WebSocket (no hay reserva a polling): el servidor necesita `ENABLE_WEBSOCKET_SUPPORT=true` y
+la ruta bearer `/ws/socket.io` (`dgx-infra` y `k8s-infra-pocharlies`); sin socket no hay `session_id` ni herramientas nativas. Cada divergencia encarece traer upstream.
