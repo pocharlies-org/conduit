@@ -1,6 +1,3 @@
-import 'dart:async';
-
-import 'package:conduit_core/auth/auth_state_manager.dart';
 import 'package:conduit_core/features/chat/utils/chat_share_url.dart';
 import 'package:conduit_core/navigation/routes.dart';
 import 'package:conduit_core/providers/app_providers.dart';
@@ -59,8 +56,7 @@ String? webShellShareId(String link, String? base) {
       : null;
 }
 
-/// The shell's route for a shared chat. It takes the id, never a URL: the
-/// shell carries the session cookie.
+/// The shell's route for a shared chat. It takes the id, never a URL.
 String webShellShareRoute(String shareId) =>
     Uri(path: Routes.web, queryParameters: {'share': shareId}).toString();
 
@@ -83,9 +79,10 @@ PermissionResponseAction? webShellPermissionAction(
       : null;
 }
 
-/// The real Open WebUI web inside the app: it loads the current server with
-/// the app's own session (the `token` cookie carries the native JWT), so
-/// everything the web does works without a native port. Links to another host
+/// The real Open WebUI web inside the app, so everything the web does works
+/// without a native port. The page signs in on its own and the webview keeps
+/// that session; the app never hands it the native token (Open WebUI 0.14
+/// does not open a web session from one). Links to another host
 /// leave through the system browser instead of stranding the app, except the
 /// identity provider of a sign-in under way, which has to return here.
 class WebShellPage extends ConsumerStatefulWidget {
@@ -107,12 +104,7 @@ class _WebShellPageState extends ConsumerState<WebShellPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final baseUrl = ref.watch(apiServiceProvider)?.baseUrl;
-    final token = ref.watch(authStateManagerProvider).asData?.value.token;
-    final ready =
-        isWebViewSupported &&
-        baseUrl != null &&
-        token != null &&
-        token.isNotEmpty;
+    final ready = isWebViewSupported && baseUrl != null;
 
     return AdaptiveScaffold(
       appBar: AdaptiveAppBar(
@@ -132,7 +124,6 @@ class _WebShellPageState extends ConsumerState<WebShellPage> {
             )
           : _WebShellWebView(
               baseUrl: baseUrl,
-              token: token,
               noteId: widget.noteId,
               shareId: widget.shareId,
             ),
@@ -141,15 +132,9 @@ class _WebShellPageState extends ConsumerState<WebShellPage> {
 }
 
 class _WebShellWebView extends StatefulWidget {
-  const _WebShellWebView({
-    required this.baseUrl,
-    required this.token,
-    this.noteId,
-    this.shareId,
-  });
+  const _WebShellWebView({required this.baseUrl, this.noteId, this.shareId});
 
   final String baseUrl;
-  final String token;
   final String? noteId;
   final String? shareId;
 
@@ -160,29 +145,20 @@ class _WebShellWebView extends StatefulWidget {
 class _WebShellWebViewState extends State<_WebShellWebView> {
   String? _signInHost;
 
-  // shortcut: the session cookie is written when the shell opens; a JWT that
-  // rotates while the shell stays open is picked up on the next open.
-  Future<void> _prepareAndLoad(InAppWebViewController controller) async {
-    await CookieManager().setCookie(
-      url: WebUri(widget.baseUrl),
-      name: 'token',
-      value: widget.token,
-      path: '/',
-    );
-    if (!mounted) return;
-    final shareId = widget.shareId;
-    final target = shareId == null
-        ? webShellStartUrl(widget.baseUrl, widget.noteId)
-        : buildChatShareUri(
-            serverUrl: widget.baseUrl,
-            shareId: shareId,
-          ).toString();
-    await controller.loadUrl(urlRequest: URLRequest(url: WebUri(target)));
-  }
-
   @override
   Widget build(BuildContext context) {
+    final shareId = widget.shareId;
     return InAppWebView(
+      initialUrlRequest: URLRequest(
+        url: WebUri(
+          shareId == null
+              ? webShellStartUrl(widget.baseUrl, widget.noteId)
+              : buildChatShareUri(
+                  serverUrl: widget.baseUrl,
+                  shareId: shareId,
+                ).toString(),
+        ),
+      ),
       // The voice call plays replies on its own and shows the camera in place.
       initialSettings: InAppWebViewSettings(
         allowsInlineMediaPlayback: true,
@@ -212,9 +188,6 @@ class _WebShellWebViewState extends State<_WebShellWebView> {
           resources: request.resources,
           action: action,
         );
-      },
-      onWebViewCreated: (controller) {
-        unawaited(_prepareAndLoad(controller));
       },
       shouldOverrideUrlLoading: (controller, action) async {
         final url = action.request.url;
