@@ -131,8 +131,8 @@ Una PR por tanda; una tanda está hecha cuando su recorrido se puede usar en la 
 llamada existe. Orden por valor de uso en el móvil, no por tamaño del endpoint.
 
 **20-11, decisión de Dani:** la app deja de portar pantallas una a una. Conduit pasa a ser una
-cáscara nativa (login, servidores, y después push/compartir) que abre la web real de Open WebUI con
-la sesión de la app — el shell WebView, `OWU-144`. Las tandas T7–T11 se retiran: lo que piden ya lo
+cáscara nativa (login, servidores, y después push/compartir) que abre la web real de Open WebUI, que
+lleva su propia sesión (DGX-2624) — el shell WebView, `OWU-144`. Las tandas T7–T11 se retiran: lo que piden ya lo
 hace la web dentro del shell.
 
 | Tanda | Qué | Dónde duele | Estado |

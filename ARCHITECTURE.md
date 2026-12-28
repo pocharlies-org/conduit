@@ -22,6 +22,9 @@ Riverpod 3.4 con codegen, go_router 18, dio 5, drift, freezed, pigeon (`pigeons/
 - Herramientas del servidor: `ToolsList` y `Tool` en `conduit_core`. Las conexiones y su permiso los define el servidor.
 - Conexiones personales: `conduit_core/lib/features/integrations`, `lib/features/integrations`.
 - Lo que la app no tiene nativo: `WebShellPage` (`Routes.web`, OWU-144).
+  La web lleva su propia sesión: la app no le entrega el token nativo (DGX-2624). En chat.e-dani.com entra por la
+  SSO del borde (oauth2-proxy-chat + trusted-header), que el WebView conserva; el login PKCE de la app usa el
+  navegador del sistema y no la comparte, así que la web pide login la primera vez.
 - Notas: desde Open WebUI 0.14 el servidor guarda `data.pages` y rechaza un guardado que las incluya. Las actualizaciones
   pasan por `noteUpdateBody`, y las altas que reenvían `data` guardada, por `noteCreateData`
   (`conduit_core/lib/models/note.dart`); una nota de varias páginas es de solo lectura en la app y se edita en la web

@@ -1,6 +1,3 @@
-import 'dart:async';
-
-import 'package:conduit_core/auth/auth_state_manager.dart';
 import 'package:conduit_core/providers/app_providers.dart';
 import 'package:conduit/l10n/app_localizations.dart';
 import 'package:conduit/platform/webview_cookie_helper.dart';
@@ -46,9 +43,10 @@ String? webShellSignInHost(String candidate, String base, String? current) {
       : current;
 }
 
-/// The real Open WebUI web inside the app: it loads the current server with
-/// the app's own session (the `token` cookie carries the native JWT), so
-/// everything the web does works without a native port. Links to another host
+/// The real Open WebUI web inside the app, so everything the web does works
+/// without a native port. The page signs in on its own and the webview keeps
+/// that session; the app never hands it the native token (Open WebUI 0.14
+/// does not open a web session from one). Links to another host
 /// leave through the system browser instead of stranding the app, except the
 /// identity provider of a sign-in under way, which has to return here.
 class WebShellPage extends ConsumerStatefulWidget {
@@ -67,12 +65,7 @@ class _WebShellPageState extends ConsumerState<WebShellPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final baseUrl = ref.watch(apiServiceProvider)?.baseUrl;
-    final token = ref.watch(authStateManagerProvider).asData?.value.token;
-    final ready =
-        isWebViewSupported &&
-        baseUrl != null &&
-        token != null &&
-        token.isNotEmpty;
+    final ready = isWebViewSupported && baseUrl != null;
 
     return AdaptiveScaffold(
       appBar: AdaptiveAppBar(
@@ -90,24 +83,15 @@ class _WebShellPageState extends ConsumerState<WebShellPage> {
               message: '',
               isCompact: true,
             )
-          : _WebShellWebView(
-              baseUrl: baseUrl,
-              token: token,
-              noteId: widget.noteId,
-            ),
+          : _WebShellWebView(baseUrl: baseUrl, noteId: widget.noteId),
     );
   }
 }
 
 class _WebShellWebView extends StatefulWidget {
-  const _WebShellWebView({
-    required this.baseUrl,
-    required this.token,
-    this.noteId,
-  });
+  const _WebShellWebView({required this.baseUrl, this.noteId});
 
   final String baseUrl;
-  final String token;
   final String? noteId;
 
   @override
@@ -117,29 +101,12 @@ class _WebShellWebView extends StatefulWidget {
 class _WebShellWebViewState extends State<_WebShellWebView> {
   String? _signInHost;
 
-  // shortcut: the session cookie is written when the shell opens; a JWT that
-  // rotates while the shell stays open is picked up on the next open.
-  Future<void> _prepareAndLoad(InAppWebViewController controller) async {
-    await CookieManager().setCookie(
-      url: WebUri(widget.baseUrl),
-      name: 'token',
-      value: widget.token,
-      path: '/',
-    );
-    if (!mounted) return;
-    await controller.loadUrl(
-      urlRequest: URLRequest(
-        url: WebUri(webShellStartUrl(widget.baseUrl, widget.noteId)),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return InAppWebView(
-      onWebViewCreated: (controller) {
-        unawaited(_prepareAndLoad(controller));
-      },
+      initialUrlRequest: URLRequest(
+        url: WebUri(webShellStartUrl(widget.baseUrl, widget.noteId)),
+      ),
       shouldOverrideUrlLoading: (controller, action) async {
         final url = action.request.url;
         if (url == null) return NavigationActionPolicy.ALLOW;
