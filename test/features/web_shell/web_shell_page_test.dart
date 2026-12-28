@@ -24,6 +24,29 @@ void main() {
         .isFalse();
   });
 
+  test('a connector sign-in stays in the shell until it comes back', () {
+    const base = 'https://chat.example';
+    const authorize =
+        'https://id.example/auth?redirect_uri='
+        'https%3A%2F%2Fchat.example%2Foauth%2Fclients%2Fx%2Fcallback';
+    final started = webShellSignInHost(authorize, base, null);
+    check(started).equals('id.example');
+    check(webShellSignInHost('https://id.example/login', base, started))
+        .equals('id.example');
+    check(webShellSignInHost('https://third.example/x', base, started))
+        .equals('id.example');
+    check(webShellSignInHost('$base/oauth/clients/x/callback', base, started))
+        .isNull();
+    check(
+      webShellSignInHost(
+        'https://id.example/auth?redirect_uri='
+        'https%3A%2F%2Fthird.example%2Foauth%2Fcallback',
+        base,
+        null,
+      ),
+    ).isNull();
+  });
+
   testWidgets('without a server the shell says so instead of a blank page', (
     tester,
   ) async {
