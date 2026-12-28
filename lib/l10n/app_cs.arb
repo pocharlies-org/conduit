@@ -5148,7 +5148,6 @@
   "searchKindMessages": "Zprávy",
   "searchKindNotes": "Poznámky",
   "searchNoResults": "Žádné výsledky",
-  "searchSharedSnapshot": "Toto je sdílený snímek",
   "searchUntitled": "Bez názvu",
   "searchFailedTitle": "Hledání se nezdařilo",
   "searchFailedMessage": "Zkontrolujte připojení a zkuste to znovu.",
@@ -5401,5 +5400,6 @@
     "description": "Note instructing the user to include protocol in URL."
   },
   "accountsAddressChangeStopsReply": "Změna používané adresy ji zastaví.",
-  "accountsAddressChangeAnyway": "Přesto změnit"
+  "accountsAddressChangeAnyway": "Přesto změnit",
+  "signInAccountRefused": "Tento účet nemá přístup. Přihlaste se znovu a použijte jiný."
 }

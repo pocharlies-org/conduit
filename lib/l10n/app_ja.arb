@@ -4899,7 +4899,6 @@
   "searchKindMessages": "メッセージ",
   "searchKindNotes": "ノート",
   "searchNoResults": "結果がありません",
-  "searchSharedSnapshot": "これは共有スナップショットです",
   "searchUntitled": "無題",
   "searchFailedTitle": "検索に失敗しました",
   "searchFailedMessage": "接続を確認してもう一度お試しください。",
@@ -5152,5 +5151,6 @@
     "description": "Note instructing the user to include protocol in URL."
   },
   "accountsAddressChangeStopsReply": "使用中のアドレスを変更すると停止します。",
-  "accountsAddressChangeAnyway": "それでも変更する"
+  "accountsAddressChangeAnyway": "それでも変更する",
+  "signInAccountRefused": "このアカウントにはアクセス権がありません。もう一度サインインして別のアカウントを使用してください。"
 }

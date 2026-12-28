@@ -21,7 +21,9 @@ Riverpod 3.4 con codegen, go_router 18, dio 5, drift, freezed, pigeon (`pigeons/
 - Filas del compositor: `lib/features/chat/widgets/composer_overflow_items.dart` (menú Material y panel iOS).
 - Herramientas del servidor: `ToolsList` y `Tool` en `conduit_core`. Las conexiones y su permiso los define el servidor.
 - Conexiones personales: `conduit_core/lib/features/integrations`, `lib/features/integrations`.
-- Lo que la app no tiene nativo: `WebShellPage` (`Routes.web`, OWU-144).
+- Lo que la app no tiene nativo: `WebShellPage` (`Routes.web`, OWU-144). Recibe como mucho un `shareId`, nunca una
+  URL (lleva la cookie de sesión); concede cámara y micrófono solo al origen de la instancia.
+- `ios/Runner/StartVoiceCallIntent.swift` se compila en Runner y en `ConduitWidgetExtension` (control de iOS 18).
 
 ## Cómo se construye
 Lógica sin UI en `conduit_core` (Riverpod sin Flutter); UI en `lib/features/<área>`; textos en todos los `lib/l10n/app_*.arb`.

@@ -1,15 +1,19 @@
 import 'dart:async';
 
 import 'package:conduit_core/auth/auth_state_manager.dart';
+import 'package:conduit_core/features/chat/utils/chat_share_url.dart';
+import 'package:conduit_core/navigation/routes.dart';
 import 'package:conduit_core/providers/app_providers.dart';
 import 'package:conduit/l10n/app_localizations.dart';
 import 'package:conduit/platform/webview_cookie_helper.dart';
 import 'package:conduit/shared/widgets/conduit_components.dart';
 import 'package:conduit/shared/widgets/platform_ui/platform_ui.dart';
 import 'package:conduit/shared/widgets/platform_ui/vocabulary.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Whether `candidate` stays inside the instance served at `base`.
@@ -39,13 +43,49 @@ String? webShellSignInHost(String candidate, String base, String? current) {
       : current;
 }
 
+/// The share id of a `/s/{id}` link of the instance served at `base`, or null.
+String? webShellShareId(String link, String? base) {
+  if (base == null || !webShellIsInternal(link, base)) return null;
+  final path = Uri.parse(link).pathSegments;
+  return path.length == 2 && path.first == 's' && path.last.isNotEmpty
+      ? path.last
+      : null;
+}
+
+/// The shell's route for a shared chat. It takes the id, never a URL: the
+/// shell carries the session cookie.
+String webShellShareRoute(String shareId) =>
+    Uri(path: Routes.web, queryParameters: {'share': shareId}).toString();
+
+/// What the shell answers to a page asking for a device: camera and
+/// microphone for the instance only, nothing for another origin. Null leaves
+/// any other request of the instance to the platform default.
+PermissionResponseAction? webShellPermissionAction(
+  String origin,
+  String base,
+  List<PermissionResourceType> resources,
+) {
+  if (!webShellIsInternal(origin, base)) return PermissionResponseAction.DENY;
+  final media = [
+    PermissionResourceType.CAMERA,
+    PermissionResourceType.MICROPHONE,
+    PermissionResourceType.CAMERA_AND_MICROPHONE,
+  ];
+  return resources.isNotEmpty && resources.every(media.contains)
+      ? PermissionResponseAction.GRANT
+      : null;
+}
+
 /// The real Open WebUI web inside the app: it loads the current server with
 /// the app's own session (the `token` cookie carries the native JWT), so
 /// everything the web does works without a native port. Links to another host
 /// leave through the system browser instead of stranding the app, except the
 /// identity provider of a sign-in under way, which has to return here.
 class WebShellPage extends ConsumerStatefulWidget {
-  const WebShellPage({super.key});
+  const WebShellPage({super.key, this.shareId});
+
+  /// Opens this shared chat instead of the home of the instance.
+  final String? shareId;
 
   @override
   ConsumerState<WebShellPage> createState() => _WebShellPageState();
@@ -79,16 +119,25 @@ class _WebShellPageState extends ConsumerState<WebShellPage> {
               message: '',
               isCompact: true,
             )
-          : _WebShellWebView(baseUrl: baseUrl, token: token),
+          : _WebShellWebView(
+              baseUrl: baseUrl,
+              token: token,
+              shareId: widget.shareId,
+            ),
     );
   }
 }
 
 class _WebShellWebView extends StatefulWidget {
-  const _WebShellWebView({required this.baseUrl, required this.token});
+  const _WebShellWebView({
+    required this.baseUrl,
+    required this.token,
+    this.shareId,
+  });
 
   final String baseUrl;
   final String token;
+  final String? shareId;
 
   @override
   State<_WebShellWebView> createState() => _WebShellWebViewState();
@@ -107,14 +156,49 @@ class _WebShellWebViewState extends State<_WebShellWebView> {
       path: '/',
     );
     if (!mounted) return;
-    await controller.loadUrl(
-      urlRequest: URLRequest(url: WebUri(widget.baseUrl)),
-    );
+    final shareId = widget.shareId;
+    final target = shareId == null
+        ? widget.baseUrl
+        : buildChatShareUri(
+            serverUrl: widget.baseUrl,
+            shareId: shareId,
+          ).toString();
+    await controller.loadUrl(urlRequest: URLRequest(url: WebUri(target)));
   }
 
   @override
   Widget build(BuildContext context) {
     return InAppWebView(
+      // The voice call plays replies on its own and shows the camera in place.
+      initialSettings: InAppWebViewSettings(
+        allowsInlineMediaPlayback: true,
+        mediaPlaybackRequiresUserGesture: false,
+      ),
+      onPermissionRequest: (controller, request) async {
+        var action = webShellPermissionAction(
+          request.origin.toString(),
+          widget.baseUrl,
+          request.resources,
+        );
+        if (action == null) return null;
+        // Android hands the page only what the app itself already holds.
+        if (action == PermissionResponseAction.GRANT &&
+            defaultTargetPlatform == TargetPlatform.android) {
+          final granted = await [
+            if (request.resources.contains(PermissionResourceType.CAMERA))
+              Permission.camera,
+            if (request.resources.contains(PermissionResourceType.MICROPHONE))
+              Permission.microphone,
+          ].request();
+          if (!granted.values.every((status) => status.isGranted)) {
+            action = PermissionResponseAction.DENY;
+          }
+        }
+        return PermissionResponse(
+          resources: request.resources,
+          action: action,
+        );
+      },
       onWebViewCreated: (controller) {
         unawaited(_prepareAndLoad(controller));
       },

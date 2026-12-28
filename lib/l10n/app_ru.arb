@@ -3703,7 +3703,6 @@
   "searchKindMessages": "Сообщения",
   "searchKindNotes": "Заметки",
   "searchNoResults": "Нет результатов",
-  "searchSharedSnapshot": "Это общий снимок",
   "searchUntitled": "Без названия",
   "searchFailedTitle": "Не удалось выполнить поиск",
   "searchFailedMessage": "Проверьте соединение и повторите попытку.",
@@ -3801,5 +3800,6 @@
   "ssoPlatformNotSupported": "SSO-аутентификация не поддерживается на этой платформе. Пожалуйста, используйте учётные данные или LDAP-аутентификацию.",
   "useHttpOrHttpsOnly": "Используйте только http:// или https://.",
   "accountsAddressChangeStopsReply": "Изменение используемого адреса остановит его.",
-  "accountsAddressChangeAnyway": "Всё равно изменить"
+  "accountsAddressChangeAnyway": "Всё равно изменить",
+  "signInAccountRefused": "У этой учётной записи нет доступа. Войдите снова, чтобы использовать другую."
 }

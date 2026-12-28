@@ -163,7 +163,13 @@ final goRouterProvider = Provider<GoRouter>((ref) {
           path: Routes.web,
           name: RouteNames.web,
           pageBuilder: (context, state) =>
-              _buildNoTransitionPage(state: state, child: const WebShellPage()),
+              _buildNoTransitionPage(
+                state: state,
+                child: WebShellPage(
+                  key: ValueKey(state.uri.queryParameters['share']),
+                  shareId: state.uri.queryParameters['share'],
+                ),
+              ),
         ),
         GoRoute(
           path: Routes.channel,

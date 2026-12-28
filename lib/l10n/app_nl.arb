@@ -3703,7 +3703,6 @@
   "searchKindMessages": "Berichten",
   "searchKindNotes": "Notities",
   "searchNoResults": "Geen resultaten",
-  "searchSharedSnapshot": "Dit is een gedeelde momentopname",
   "searchUntitled": "Zonder titel",
   "searchFailedTitle": "Zoeken mislukt",
   "searchFailedMessage": "Controleer de verbinding en probeer het opnieuw.",
@@ -3801,5 +3800,6 @@
   "ssoPlatformNotSupported": "SSO-authenticatie wordt niet ondersteund op dit platform. Gebruik in plaats daarvan inloggegevens of LDAP-authenticatie.",
   "useHttpOrHttpsOnly": "Gebruik alleen http:// of https://.",
   "accountsAddressChangeStopsReply": "Als je het gebruikte adres wijzigt, wordt het gestopt.",
-  "accountsAddressChangeAnyway": "Toch wijzigen"
+  "accountsAddressChangeAnyway": "Toch wijzigen",
+  "signInAccountRefused": "Dit account heeft geen toegang. Meld je opnieuw aan om een ander account te gebruiken."
 }

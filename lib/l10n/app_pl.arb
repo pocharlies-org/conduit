@@ -6045,7 +6045,6 @@
   "searchKindMessages": "Wiadomości",
   "searchKindNotes": "Notatki",
   "searchNoResults": "Brak wyników",
-  "searchSharedSnapshot": "To jest udostępniona migawka",
   "searchUntitled": "Bez tytułu",
   "searchFailedTitle": "Wyszukiwanie nie powiodło się",
   "searchFailedMessage": "Sprawdź połączenie i spróbuj ponownie.",
@@ -6333,5 +6332,6 @@
     "description": "Note instructing the user to include protocol in URL."
   },
   "accountsAddressChangeStopsReply": "Zmiana używanego adresu ją zatrzyma.",
-  "accountsAddressChangeAnyway": "Zmień mimo to"
+  "accountsAddressChangeAnyway": "Zmień mimo to",
+  "signInAccountRefused": "To konto nie ma dostępu. Zaloguj się ponownie, aby użyć innego."
 }

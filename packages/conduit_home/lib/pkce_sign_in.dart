@@ -10,12 +10,18 @@ import 'system_browser_auth.dart';
 /// Null when the person dismissed the sheet; [OwuiLoginException] when the
 /// server refused (the realm's error, another attempt's `state`, a code that
 /// no longer holds, an exchange that answers 401/403).
-Future<OwuiSignIn?> runPkceSignIn() async {
+Future<OwuiSignIn?> runPkceSignIn({bool chooseAccount = false}) async {
   final config = homeOwuiConfig;
   final pkce = generatePkcePair();
   final state = generatePkceState();
   final result = await SystemBrowserAuth.start(
-    config.authorizeUrl(challenge: pkce.challenge, state: state).toString(),
+    config
+        .authorizeUrl(
+          challenge: pkce.challenge,
+          state: state,
+          chooseAccount: chooseAccount,
+        )
+        .toString(),
   );
   if (result.outcome == SystemBrowserAuthOutcome.cancelled) return null;
   final callback = result.callbackUrl;

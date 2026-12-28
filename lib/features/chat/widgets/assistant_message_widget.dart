@@ -1702,6 +1702,11 @@ class _AssistantMessageWidgetState extends ConsumerState<AssistantMessageWidget>
   }
 
   void _handleMarkdownLinkTap(String url, String _) {
+    final shareId = webShellShareId(url, ref.read(apiServiceProvider)?.baseUrl);
+    if (shareId != null) {
+      NavigationService.router.push(webShellShareRoute(shareId));
+      return;
+    }
     launchExternalLink(url, scope: 'chat/assistant');
   }
 

@@ -6,6 +6,7 @@ import 'package:conduit/l10n/conduit_localizations.dart';
 import 'package:conduit/shared/theme/app_theme.dart';
 import 'package:conduit/shared/theme/tweakcn_themes.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -22,6 +23,27 @@ void main() {
     ).isFalse();
     check(webShellIsInternal('no-es-una-url', 'https://chat.lan.e-dani.com'))
         .isFalse();
+  });
+
+  test('only a /s/ link of the instance opens as a shared chat', () {
+    const base = 'https://chat.example';
+    check(webShellShareId('$base/s/abc', base)).equals('abc');
+    check(webShellShareId('https://otra.example/s/abc', base)).isNull();
+    check(webShellShareId('$base/c/abc', base)).isNull();
+    check(webShellShareId('$base/s/', base)).isNull();
+    check(webShellShareId('$base/s/abc', null)).isNull();
+  });
+
+  test('camera and microphone are granted to the instance only', () {
+    const base = 'https://chat.example';
+    final media = [PermissionResourceType.CAMERA_AND_MICROPHONE];
+    check(webShellPermissionAction(base, base, media))
+        .equals(PermissionResponseAction.GRANT);
+    check(webShellPermissionAction('https://otra.example', base, media))
+        .equals(PermissionResponseAction.DENY);
+    check(
+      webShellPermissionAction(base, base, [PermissionResourceType.MIDI_SYSEX]),
+    ).isNull();
   });
 
   test('a connector sign-in stays in the shell until it comes back', () {
