@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:conduit_core/models/workspace_search.dart';
 import 'package:conduit_core/providers/app_providers.dart';
+import 'package:conduit/features/web_shell/views/web_shell_page.dart';
 import 'package:conduit/l10n/app_localizations.dart';
 import 'package:conduit/shared/services/navigation_service.dart';
 import 'package:conduit/shared/theme/theme_extensions.dart';
@@ -112,7 +113,6 @@ class _GlobalSearchPageState extends ConsumerState<GlobalSearchPage> {
   }
 
   Future<void> _openHit(WorkspaceSearchHit hit) async {
-    final l10n = AppLocalizations.of(context)!;
     switch (hit.kind) {
       case WorkspaceSearchKind.note:
         await NavigationService.router.push('/notes/${hit.id}');
@@ -123,7 +123,7 @@ class _GlobalSearchPageState extends ConsumerState<GlobalSearchPage> {
       case WorkspaceSearchKind.chat:
         // A shared snapshot (`/s/<id>`) is not a live chat the list can open.
         if (hit.isSnapshot) {
-          AdaptiveSnackBar.show(context, message: l10n.searchSharedSnapshot);
+          await NavigationService.router.push(webShellShareRoute(hit.id));
           return;
         }
         final api = ref.read(apiServiceProvider);

@@ -45,7 +45,11 @@ class WorkspaceSearchHit {
   factory WorkspaceSearchHit.fromJson(Map<String, dynamic> json) {
     final updated = json['updated_at'];
     return WorkspaceSearchHit(
-      id: json['id'] as String? ?? '',
+      // The server prefixes the id with its source: `chat:<id>`, `shared:<id>`.
+      id: (json['id'] as String? ?? '').replaceFirst(
+        RegExp(r'^(chat|shared|message|note):'),
+        '',
+      ),
       kind:
           WorkspaceSearchKind.fromWire(json['kind'] as String?) ??
           WorkspaceSearchKind.chat,

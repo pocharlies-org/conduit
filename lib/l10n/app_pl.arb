@@ -6045,7 +6045,6 @@
   "searchKindMessages": "Wiadomości",
   "searchKindNotes": "Notatki",
   "searchNoResults": "Brak wyników",
-  "searchSharedSnapshot": "To jest udostępniona migawka",
   "searchUntitled": "Bez tytułu",
   "searchFailedTitle": "Wyszukiwanie nie powiodło się",
   "searchFailedMessage": "Sprawdź połączenie i spróbuj ponownie.",
@@ -6335,5 +6334,6 @@
   "accountsAddressChangeStopsReply": "Zmiana używanego adresu ją zatrzyma.",
   "accountsAddressChangeAnyway": "Zmień mimo to",
   "noteMultiPageNotice": "Ta notatka ma kilka stron. Edytuj ją w przeglądarce.",
-  "noteEditOnWeb": "Edytuj w przeglądarce"
+  "noteEditOnWeb": "Edytuj w przeglądarce",
+  "signInAccountRefused": "To konto nie ma dostępu. Zaloguj się ponownie, aby użyć innego."
 }

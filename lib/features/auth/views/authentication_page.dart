@@ -107,6 +107,7 @@ class _AuthenticationPageState extends ConsumerState<AuthenticationPage> {
   late BackendConfig? _backendConfig = widget.backendConfig;
   String? _loginError;
   bool _isSigningIn = false;
+  bool _chooseAccount = false;
   bool _serverConfigSaved = false;
 
   /// Whether the addition this page's server was saved for is still under
@@ -155,7 +156,9 @@ class _AuthenticationPageState extends ConsumerState<AuthenticationPage> {
       }
       if (!mounted) return;
 
-      final signedIn = await ref.read(signInFlowProvider)?.call();
+      final signedIn = await ref
+          .read(signInFlowProvider)
+          ?.call(chooseAccount: _chooseAccount);
       if (!mounted || signedIn == null) return;
       final jwt = signedIn.jwt;
 
@@ -193,7 +196,12 @@ class _AuthenticationPageState extends ConsumerState<AuthenticationPage> {
         error: error,
       );
       if (!mounted) return;
-      setState(() => _loginError = l10n.genericSignInFailed);
+      _chooseAccount = _chooseAccount || error.accountRefused;
+      setState(
+        () => _loginError = error.accountRefused
+            ? l10n.signInAccountRefused
+            : l10n.genericSignInFailed,
+      );
       ConduitHaptics.error();
     } catch (e) {
       if (!mounted) return;

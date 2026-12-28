@@ -5148,7 +5148,6 @@
   "searchKindMessages": "Zprávy",
   "searchKindNotes": "Poznámky",
   "searchNoResults": "Žádné výsledky",
-  "searchSharedSnapshot": "Toto je sdílený snímek",
   "searchUntitled": "Bez názvu",
   "searchFailedTitle": "Hledání se nezdařilo",
   "searchFailedMessage": "Zkontrolujte připojení a zkuste to znovu.",
@@ -5403,5 +5402,6 @@
   "accountsAddressChangeStopsReply": "Změna používané adresy ji zastaví.",
   "accountsAddressChangeAnyway": "Přesto změnit",
   "noteMultiPageNotice": "Tato poznámka má několik stránek. Upravte ji na webu.",
-  "noteEditOnWeb": "Upravit na webu"
+  "noteEditOnWeb": "Upravit na webu",
+  "signInAccountRefused": "Tento účet nemá přístup. Přihlaste se znovu a použijte jiný."
 }

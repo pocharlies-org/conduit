@@ -73,9 +73,12 @@ final openExternalUrlProvider = Provider<OpenExternalUrlPort>(
 /// The host's interactive sign-in: opens its sheet and comes back with a
 /// session. Defaults to «no flow» (OWU-157): a generic build signs in through
 /// the server screens, not through one fixed identity provider.
-final signInFlowProvider = Provider<Future<OwuiSignIn?> Function()?>(
-  (ref) => null,
-);
+/// `chooseAccount` asks the provider for the credentials again, so a session it
+/// remembers for another account is not reused.
+final signInFlowProvider =
+    Provider<Future<OwuiSignIn?> Function({bool chooseAccount})?>(
+      (ref) => null,
+    );
 
 /// One renewal of the active session through the host's identity provider.
 /// Defaults to «nothing to renew» (OWU-157).

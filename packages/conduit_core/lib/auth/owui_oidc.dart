@@ -29,7 +29,11 @@ final class OwuiOidcConfig {
   /// scope too, assigned by Keycloak, so the app does not ask.
   final String scopes;
 
-  Uri authorizeUrl({required String challenge, required String state}) =>
+  Uri authorizeUrl({
+    required String challenge,
+    required String state,
+    bool chooseAccount = false,
+  }) =>
       Uri.parse('$keycloakRealmUrl/protocol/openid-connect/auth').replace(
         queryParameters: <String, String>{
           'client_id': clientId,
@@ -39,6 +43,7 @@ final class OwuiOidcConfig {
           'code_challenge': challenge,
           'code_challenge_method': 'S256',
           'state': state,
+          if (chooseAccount) 'prompt': 'login',
         },
       );
 
@@ -62,9 +67,13 @@ final class OwuiSignIn {
 
 /// Login has to start again: the code or the refresh token no longer holds.
 final class OwuiLoginException implements Exception {
-  const OwuiLoginException(this.message);
+  const OwuiLoginException(this.message, {this.accountRefused = false});
 
   final String message;
+
+  /// The server refused this account, so signing in again with the same one
+  /// would fail the same way.
+  final bool accountRefused;
 
   @override
   String toString() => message;

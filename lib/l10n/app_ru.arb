@@ -3703,7 +3703,6 @@
   "searchKindMessages": "Сообщения",
   "searchKindNotes": "Заметки",
   "searchNoResults": "Нет результатов",
-  "searchSharedSnapshot": "Это общий снимок",
   "searchUntitled": "Без названия",
   "searchFailedTitle": "Не удалось выполнить поиск",
   "searchFailedMessage": "Проверьте соединение и повторите попытку.",
@@ -3803,5 +3802,6 @@
   "accountsAddressChangeStopsReply": "Изменение используемого адреса остановит его.",
   "accountsAddressChangeAnyway": "Всё равно изменить",
   "noteMultiPageNotice": "В этой заметке несколько страниц. Редактируйте её в веб-версии.",
-  "noteEditOnWeb": "Редактировать в вебе"
+  "noteEditOnWeb": "Редактировать в вебе",
+  "signInAccountRefused": "У этой учётной записи нет доступа. Войдите снова, чтобы использовать другую."
 }

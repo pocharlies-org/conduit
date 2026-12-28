@@ -7689,10 +7689,6 @@
   "@searchNoResults": {
     "description": "Shown when the search found nothing"
   },
-  "searchSharedSnapshot": "This is a shared snapshot",
-  "@searchSharedSnapshot": {
-    "description": "Shown when a search hit is a read-only shared snapshot"
-  },
   "searchUntitled": "Untitled",
   "@searchUntitled": {
     "description": "Stand-in title for a hit the server left untitled"
@@ -8034,5 +8030,9 @@
   "noteEditOnWeb": "Edit on the web",
   "@noteEditOnWeb": {
     "description": "Button that opens the note in the web interface to edit it."
+  },
+  "signInAccountRefused": "This account has no access. Sign in again to use a different one.",
+  "@signInAccountRefused": {
+    "description": "Sign-in error when the server refuses the signed-in account; signing in again lets the person pick another."
   }
 }

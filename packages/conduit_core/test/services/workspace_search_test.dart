@@ -14,7 +14,7 @@ import 'package:test/test.dart';
 const _searchBody = {
   'items': [
     {
-      'id': 'c1',
+      'id': 'chat:c1',
       'kind': 'chat',
       'title': 'Budget talk',
       'context': 'Work',
@@ -53,7 +53,7 @@ const _searchBody = {
       'rank': 2,
     },
     {
-      'id': 's4',
+      'id': 'shared:s4',
       'kind': 'chat',
       'title': 'Shared plan',
       'context': 'Shared snapshot',
@@ -107,6 +107,8 @@ void main() {
     final chat = page.hits.first;
     check(chat.kind).equals(WorkspaceSearchKind.chat);
     check(chat.title).equals('Budget talk');
+    check(chat.id).equals('c1');
+    check(page.hits.last.id).equals('s4');
     check(chat.context).equals('Work');
     check(chat.snippet).equals('the <mark>budget</mark> for Q4');
     check(chat.pinned).isTrue();
