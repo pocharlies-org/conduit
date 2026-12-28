@@ -8,6 +8,7 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:collection';
 
 import 'package:meta/meta.dart';
@@ -20,6 +21,7 @@ import 'package:conduit_core/models/model.dart';
 import 'package:conduit_core/models/conversation.dart';
 import 'package:conduit_core/providers/app_providers.dart'
     show
+        modelSupportsVision,
         activeConversationProvider,
         isActiveConversationInPlaceRemap,
         selectedModelProvider,
@@ -176,6 +178,8 @@ class ChatVoiceModeController extends Notifier<ChatVoiceModeSnapshot> {
   StreamSubscription<TtsEvent>? _ttsSub;
   StreamSubscription<VoiceCallKitEvent>? _callKitSub;
   StreamSubscription<bool>? _speakerphoneRouteSub;
+  StreamSubscription<bool>? _screenSharingSub;
+  ScreenCapturePort _screenCapture = const UnavailableScreenCapture();
   ProviderSubscription<SocketService?>? _socketServiceSub;
   ProviderSubscription<Model?>? _selectedModelSub;
   Timer? _elapsedTimer;
@@ -229,6 +233,7 @@ class ChatVoiceModeController extends Notifier<ChatVoiceModeSnapshot> {
     );
     _audioSessionCoordinator = ref.read(voiceAudioSessionProvider);
     _platform = ref.read(voiceModePlatformProvider);
+    _screenCapture = ref.read(screenCaptureProvider);
     _serviceLifecycleGate = ref.read(
       _chatVoiceModeServiceLifecycleGateProvider,
     );
@@ -250,6 +255,7 @@ class ChatVoiceModeController extends Notifier<ChatVoiceModeSnapshot> {
       ++_stopRequestGeneration;
       _cancelPendingStartReadiness();
       ++_token;
+      _endScreenShare();
       _elapsedTimer?.cancel();
       _backgroundKeepAliveTimer?.cancel();
       final transcriptSub = _transcriptSub;
@@ -435,6 +441,7 @@ class ChatVoiceModeController extends Notifier<ChatVoiceModeSnapshot> {
             isCollapsed: false,
             isMuted: false,
             isSpeakerphoneEnabled: false,
+            isSharingScreen: false,
           );
 
           _socketServiceSub = ref.listen<SocketService?>(
@@ -644,12 +651,10 @@ class ChatVoiceModeController extends Notifier<ChatVoiceModeSnapshot> {
     }
     final host = ChatBridgeCallHost(
       ref,
+      screenAttachments: _screenAttachments,
       onNotice: (notice) {
         if (!_isCurrent(token) || _disposed) return;
-        state = state.copyWith(
-          notice: notice,
-          noticeCount: state.noticeCount + 1,
-        );
+        _notice(notice);
       },
     );
     final engine = build(host);
@@ -770,6 +775,87 @@ class ChatVoiceModeController extends Notifier<ChatVoiceModeSnapshot> {
         error: error,
         stackTrace: stackTrace,
       );
+    }
+  }
+
+  /// Whether this device can share its screen in a call.
+  bool get canShareScreen => _screenCapture.isSupported;
+
+  Future<void> toggleScreenShare() async {
+    if (!state.isActive) return;
+    if (state.isSharingScreen) {
+      _endScreenShare();
+      state = state.copyWith(isSharingScreen: false);
+      return;
+    }
+    if (!modelSupportsVision(ref.read(selectedModelProvider))) {
+      _notice(ChatVoiceModeNotice.screenShareNeedsVision);
+      return;
+    }
+    final token = _token;
+    unawaited(_screenSharingSub?.cancel());
+    _screenSharingSub = _screenCapture.sharing.listen((sharing) {
+      if (_disposed || !state.isActive) return;
+      state = state.copyWith(isSharingScreen: sharing);
+    });
+    var result = ScreenCaptureStart.denied;
+    try {
+      result = await _screenCapture.start();
+    } catch (error) {
+      DebugLogger.warning(
+        'screen-share-failed',
+        scope: 'chat/voice_mode',
+        data: {'errorType': error.runtimeType.toString()},
+      );
+    }
+    // Hung up while the system was asking.
+    if (!_isCurrent(token) || !state.isActive) {
+      unawaited(_screenCapture.stop());
+      return;
+    }
+    switch (result) {
+      case ScreenCaptureStart.started:
+        state = state.copyWith(isSharingScreen: true);
+      case ScreenCaptureStart.awaitingUser:
+        _notice(ChatVoiceModeNotice.screenShareAwaitingUser);
+      case ScreenCaptureStart.denied:
+        _notice(ChatVoiceModeNotice.screenShareDenied);
+    }
+  }
+
+  void _notice(ChatVoiceModeNotice notice) {
+    state = state.copyWith(notice: notice, noticeCount: state.noticeCount + 1);
+  }
+
+  /// Stops a capture this call asked for, running or not.
+  void _endScreenShare() {
+    final subscription = _screenSharingSub;
+    if (subscription == null) return;
+    _screenSharingSub = null;
+    unawaited(subscription.cancel());
+    unawaited(_screenCapture.stop().catchError((Object _) {}));
+  }
+
+  /// The shared screen as the attachment of a turn; null when there is none.
+  Future<List<String>?> _screenAttachments() async {
+    if (!state.isSharingScreen) return null;
+    // The model can change in the middle of a call.
+    if (!modelSupportsVision(ref.read(selectedModelProvider))) {
+      _notice(ChatVoiceModeNotice.screenShareNeedsVision);
+      return null;
+    }
+    try {
+      final frame = await _screenCapture.latestFrame();
+      if (frame == null) return null;
+      return ['data:image/jpeg;base64,${base64Encode(frame)}'];
+    } catch (error) {
+      // The turn is still sent, without the screen.
+      DebugLogger.warning(
+        'screen-frame-failed',
+        scope: 'chat/voice_mode',
+        data: {'errorType': error.runtimeType.toString()},
+      );
+      return null;
     }
   }
 
@@ -1597,10 +1683,12 @@ class ChatVoiceModeController extends Notifier<ChatVoiceModeSnapshot> {
       await _backgroundCoordinator?.keepAlive();
       if (!_isCurrent(token)) return;
       final selectedToolIds = ref.read(selectedToolIdsProvider);
+      final screen = await _screenAttachments();
+      if (!_isCurrent(token)) return;
       await durableSend(
         ref,
         transcript,
-        null,
+        screen,
         toolIds: selectedToolIds,
         isVoiceMode: true,
       );
@@ -1934,6 +2022,7 @@ class ChatVoiceModeController extends Notifier<ChatVoiceModeSnapshot> {
       clearActiveCallId: true,
       clearSpokenResponse: true,
       intensity: 0,
+      isSharingScreen: false,
     );
   }
 
@@ -1976,6 +2065,7 @@ class ChatVoiceModeController extends Notifier<ChatVoiceModeSnapshot> {
       clearActiveCallId: true,
       isMuted: false,
       isSpeakerphoneEnabled: false,
+      isSharingScreen: false,
     );
   }
 
@@ -2022,6 +2112,7 @@ class ChatVoiceModeController extends Notifier<ChatVoiceModeSnapshot> {
     _speakerphoneRouteSub = null;
     _socketServiceSub = null;
     _selectedModelSub = null;
+    _endScreenShare();
     _backgroundKeepAliveTimer = null;
     _backgroundLeaseId = null;
     _socketBackgroundLease = null;

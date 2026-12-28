@@ -37,4 +37,10 @@ String voiceModeNoticeText(AppLocalizations l10n, ChatVoiceModeNotice notice) =>
       ChatVoiceModeNotice.replyIncomplete => l10n.voiceCallNoticeReplyIncomplete,
       ChatVoiceModeNotice.transcriptNotSaved =>
         l10n.voiceCallNoticeTranscriptNotSaved,
+      ChatVoiceModeNotice.screenShareNeedsVision =>
+        l10n.voiceCallScreenShareNeedsVision,
+      ChatVoiceModeNotice.screenShareDenied =>
+        l10n.voiceCallScreenShareDenied,
+      ChatVoiceModeNotice.screenShareAwaitingUser =>
+        l10n.voiceCallScreenShareAwaitingUser,
     };

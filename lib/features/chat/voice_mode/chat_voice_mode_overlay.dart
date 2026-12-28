@@ -215,6 +215,22 @@ class _ExpandedVoicePanel extends ConsumerWidget {
                       ? controller.resume
                       : (snapshot.canPause ? controller.pause : null),
                 ),
+                if (controller.canShareScreen) ...[
+                  const SizedBox(width: Spacing.sm),
+                  _CircleAction(
+                    tooltip: snapshot.isSharingScreen
+                        ? l10n.voiceCallStopScreenShare
+                        : l10n.voiceCallShareScreen,
+                    icon: snapshot.isSharingScreen
+                        ? (Platform.isIOS
+                              ? CupertinoIcons.rectangle_fill_on_rectangle_fill
+                              : Icons.stop_screen_share_rounded)
+                        : (Platform.isIOS
+                              ? CupertinoIcons.rectangle_on_rectangle
+                              : Icons.screen_share_rounded),
+                    onPressed: controller.toggleScreenShare,
+                  ),
+                ],
                 const Spacer(),
                 _CircleAction(
                   tooltip: l10n.voiceCallEnd,

@@ -3803,5 +3803,10 @@
   "accountsAddressChangeAnyway": "仍然更改",
   "noteMultiPageNotice": "此笔记有多个页面。请在网页版中编辑。",
   "noteEditOnWeb": "在网页版编辑",
-  "signInAccountRefused": "此账号无访问权限。请重新登录以使用其他账号。"
+  "signInAccountRefused": "此账号无访问权限。请重新登录以使用其他账号。",
+  "voiceCallShareScreen": "共享屏幕",
+  "voiceCallStopScreenShare": "停止共享屏幕",
+  "voiceCallScreenShareNeedsVision": "此模型无法识别图片。要共享屏幕，请选择支持视觉的模型。",
+  "voiceCallScreenShareDenied": "openChat 没有共享屏幕的权限。",
+  "voiceCallScreenShareAwaitingUser": "轻点“开始直播”以共享屏幕。"
 }

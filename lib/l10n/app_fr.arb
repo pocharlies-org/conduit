@@ -3803,5 +3803,10 @@
   "accountsAddressChangeAnyway": "Modifier quand même",
   "noteMultiPageNotice": "Cette note comporte plusieurs pages. Modifiez-la sur le Web.",
   "noteEditOnWeb": "Modifier sur le Web",
-  "signInAccountRefused": "Ce compte n’a pas accès. Reconnectez-vous pour en utiliser un autre."
+  "signInAccountRefused": "Ce compte n’a pas accès. Reconnectez-vous pour en utiliser un autre.",
+  "voiceCallShareScreen": "Partager l'écran",
+  "voiceCallStopScreenShare": "Arrêter le partage d'écran",
+  "voiceCallScreenShareNeedsVision": "Ce modèle ne voit pas les images. Choisissez un modèle avec vision pour partager l'écran.",
+  "voiceCallScreenShareDenied": "openChat n'est pas autorisé à partager votre écran.",
+  "voiceCallScreenShareAwaitingUser": "Touchez « Démarrer la diffusion » pour partager votre écran."
 }

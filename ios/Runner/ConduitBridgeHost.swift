@@ -92,5 +92,6 @@ enum ConduitBridgeRegistry {
     NativeIosTtsBridge.shared.attach(to: host)
     BackgroundStreamingHandler.shared.attach(to: host)
     ShareImportBridge.shared.attach(to: host)
+    ScreenCaptureBridge.shared.attach(to: host)
   }
 }

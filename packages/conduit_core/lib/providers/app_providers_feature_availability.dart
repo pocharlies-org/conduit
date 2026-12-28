@@ -186,6 +186,10 @@ bool _userCanUseFeature({
   return true;
 }
 
+/// Whether [model] is sent images, as Open WebUI reads it: unless it says no.
+bool modelSupportsVision(Model? model) =>
+    _modelSupportsFeature(model, 'vision');
+
 bool _modelSupportsFeature(Model? model, String featureKey) {
   final metadata = model?.metadata;
   final info = metadata?['info'];

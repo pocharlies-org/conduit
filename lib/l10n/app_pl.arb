@@ -6335,5 +6335,10 @@
   "accountsAddressChangeAnyway": "Zmień mimo to",
   "noteMultiPageNotice": "Ta notatka ma kilka stron. Edytuj ją w przeglądarce.",
   "noteEditOnWeb": "Edytuj w przeglądarce",
-  "signInAccountRefused": "To konto nie ma dostępu. Zaloguj się ponownie, aby użyć innego."
+  "signInAccountRefused": "To konto nie ma dostępu. Zaloguj się ponownie, aby użyć innego.",
+  "voiceCallShareScreen": "Udostępnij ekran",
+  "voiceCallStopScreenShare": "Zakończ udostępnianie ekranu",
+  "voiceCallScreenShareNeedsVision": "Ten model nie widzi obrazów. Aby udostępnić ekran, wybierz model z obsługą obrazu.",
+  "voiceCallScreenShareDenied": "openChat nie ma uprawnień do udostępniania ekranu.",
+  "voiceCallScreenShareAwaitingUser": "Stuknij Rozpocznij transmisję, aby udostępnić ekran."
 }

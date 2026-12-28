@@ -3803,5 +3803,10 @@
   "accountsAddressChangeAnyway": "Trotzdem ändern",
   "noteMultiPageNotice": "Diese Notiz hat mehrere Seiten. Bearbeite sie im Web.",
   "noteEditOnWeb": "Im Web bearbeiten",
-  "signInAccountRefused": "Dieses Konto hat keinen Zugriff. Melde dich erneut an, um ein anderes zu verwenden."
+  "signInAccountRefused": "Dieses Konto hat keinen Zugriff. Melde dich erneut an, um ein anderes zu verwenden.",
+  "voiceCallShareScreen": "Bildschirm teilen",
+  "voiceCallStopScreenShare": "Bildschirmfreigabe beenden",
+  "voiceCallScreenShareNeedsVision": "Dieses Modell kann keine Bilder sehen. Wähle ein Modell mit Bildverständnis, um deinen Bildschirm zu teilen.",
+  "voiceCallScreenShareDenied": "openChat darf deinen Bildschirm nicht teilen.",
+  "voiceCallScreenShareAwaitingUser": "Tippe auf „Übertragung starten“, um deinen Bildschirm zu teilen."
 }

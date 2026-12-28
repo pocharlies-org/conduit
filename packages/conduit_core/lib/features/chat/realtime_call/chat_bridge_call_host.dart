@@ -31,11 +31,14 @@ final class ChatBridgeCallHost implements BridgeCallHost {
   ChatBridgeCallHost(
     this._ref, {
     required void Function(ChatVoiceModeNotice) onNotice,
+    Future<List<String>?> Function()? screenAttachments,
   }) : _onNotice = onNotice,
+       _screenAttachments = screenAttachments,
        _chat = _ref.read(activeConversationProvider);
 
   final Ref _ref;
   final void Function(ChatVoiceModeNotice) _onNotice;
+  final Future<List<String>?> Function()? _screenAttachments;
   Conversation? _chat;
   final _sentMessageIds = <String>{};
   final _turns = <_ChatTurn>{};
@@ -155,10 +158,13 @@ final class ChatBridgeCallHost implements BridgeCallHost {
     ChatSendPlaceholderHandle? placeholder;
     _ChatTurn? turn;
     var sendFailed = false;
+    // The voice itself only hears; the chat model is the one that sees.
+    final screen = await _screenAttachments?.call();
+    if (!_inCallChat) throw StateError("The call's chat is not open.");
     final sending = durableSend(
       _ref,
       text,
-      null,
+      screen,
       toolIds: _ref.read(selectedToolIdsProvider),
       contextAttachments: const [],
       voice: ChatSendVoiceContext.delegated(

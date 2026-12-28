@@ -63,6 +63,15 @@ enum ChatVoiceModeNotice {
 
   /// Part of what was said could not be saved into the chat.
   transcriptNotSaved,
+
+  /// The chat model cannot see images, so there is no screen to share.
+  screenShareNeedsVision,
+
+  /// The system did not allow the screen to be captured.
+  screenShareDenied,
+
+  /// The user still has to start the broadcast in the system's picker.
+  screenShareAwaitingUser,
 }
 
 @immutable
@@ -83,6 +92,7 @@ class ChatVoiceModeSnapshot {
     this.isCollapsed = false,
     this.isMuted = false,
     this.isSpeakerphoneEnabled = false,
+    this.isSharingScreen = false,
     this.notice,
     this.noticeCount = 0,
   });
@@ -104,6 +114,9 @@ class ChatVoiceModeSnapshot {
   final bool isCollapsed;
   final bool isMuted;
   final bool isSpeakerphoneEnabled;
+
+  /// Whether the device's screen goes with each turn.
+  final bool isSharingScreen;
 
   /// The latest notice of the call; [noticeCount] grows with each, so the
   /// same notice twice is shown twice.
@@ -151,6 +164,7 @@ class ChatVoiceModeSnapshot {
     bool? isCollapsed,
     bool? isMuted,
     bool? isSpeakerphoneEnabled,
+    bool? isSharingScreen,
     ChatVoiceModeNotice? notice,
     int? noticeCount,
   }) {
@@ -181,6 +195,7 @@ class ChatVoiceModeSnapshot {
       isMuted: isMuted ?? this.isMuted,
       isSpeakerphoneEnabled:
           isSpeakerphoneEnabled ?? this.isSpeakerphoneEnabled,
+      isSharingScreen: isSharingScreen ?? this.isSharingScreen,
       notice: notice ?? this.notice,
       noticeCount: noticeCount ?? this.noticeCount,
     );

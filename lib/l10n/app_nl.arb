@@ -3803,5 +3803,10 @@
   "accountsAddressChangeAnyway": "Toch wijzigen",
   "noteMultiPageNotice": "Deze notitie heeft meerdere pagina's. Bewerk hem op het web.",
   "noteEditOnWeb": "Op het web bewerken",
-  "signInAccountRefused": "Dit account heeft geen toegang. Meld je opnieuw aan om een ander account te gebruiken."
+  "signInAccountRefused": "Dit account heeft geen toegang. Meld je opnieuw aan om een ander account te gebruiken.",
+  "voiceCallShareScreen": "Scherm delen",
+  "voiceCallStopScreenShare": "Stoppen met scherm delen",
+  "voiceCallScreenShareNeedsVision": "Dit model kan geen afbeeldingen zien. Kies een model met vision om je scherm te delen.",
+  "voiceCallScreenShareDenied": "openChat heeft geen toestemming om je scherm te delen.",
+  "voiceCallScreenShareAwaitingUser": "Tik op Start uitzending om je scherm te delen."
 }
