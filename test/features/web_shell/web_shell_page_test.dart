@@ -26,21 +26,27 @@ void main() {
 
   test('a connector sign-in stays in the shell until it comes back', () {
     const base = 'https://chat.example';
-    const authorize =
-        'https://id.example/auth?redirect_uri='
-        'https%3A%2F%2Fchat.example%2Foauth%2Fclients%2Fx%2Fcallback';
-    final started = webShellSignInHost(authorize, base, null);
-    check(started).equals('id.example');
-    check(webShellSignInHost('https://id.example/login', base, started))
-        .equals('id.example');
+    String authorize(String host, String back) =>
+        'https://$host/auth?redirect_uri=${Uri.encodeComponent(back)}';
+    const callback = '$base/oauth/clients/x/callback';
+    const issuer = 'auth-next.e-dani.com';
+    final started = webShellSignInHost(
+      authorize(issuer, callback),
+      base,
+      null,
+    );
+    check(started).equals(issuer);
+    check(webShellSignInHost('https://$issuer/login', base, started))
+        .equals(issuer);
     check(webShellSignInHost('https://third.example/x', base, started))
-        .equals('id.example');
-    check(webShellSignInHost('$base/oauth/clients/x/callback', base, started))
-        .isNull();
+        .equals(issuer);
+    check(webShellSignInHost(callback, base, started)).isNull();
+    check(
+      webShellSignInHost(authorize('evil.example', callback), base, null),
+    ).isNull();
     check(
       webShellSignInHost(
-        'https://id.example/auth?redirect_uri='
-        'https%3A%2F%2Fthird.example%2Foauth%2Fcallback',
+        authorize(issuer, 'https://third.example/oauth/callback'),
         base,
         null,
       ),
