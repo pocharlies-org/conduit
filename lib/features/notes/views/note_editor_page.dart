@@ -77,6 +77,9 @@ import '../widgets/note_file_attachment.dart';
 import 'package:conduit/core/services/remote_file_download.dart';
 import 'package:conduit/features/chat/services/native_image_viewer_bridge.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:collection/collection.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:conduit_core/features/notes/utils/note_attachment_links.dart';
 
 import '../../../shared/utils/file_type_utils.dart';
 import '../widgets/note_floating_actions.dart';
@@ -255,6 +258,9 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
   // never registers as a spurious change from non-semantic markdown
   // normalisation.
   String _savedMarkdown = '';
+
+  /// The attached file being downloaded to be opened.
+  String? _openingFileId;
 
   static final _whitespacePattern = RegExp(r'\s+');
   int _cachedWordCount = 0;
@@ -1955,6 +1961,7 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
             padding: const EdgeInsets.only(bottom: Spacing.xs),
             child: NoteFileAttachment(
               file: file,
+              isLoading: _openingFileId != null && file['id'] == _openingFileId,
               onTap: () => _openAttachment(file),
               onDelete: () => _removeFile(file),
             ),
@@ -2210,6 +2217,7 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
         controller: controller,
         focusNode: _contentFocusNode,
         readOnly: _readOnly,
+        onLaunchUrl: _openLink,
         // Lives inside the page's SingleChildScrollView; the editor must not
         // scroll independently so the whole note grows with the content. Give
         // Fleather the parent controller so context-menu actions can reveal the
@@ -2257,6 +2265,26 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
     return buildNoteEditorFleatherTheme(context);
   }
 
+  /// A link tapped in the text: an attachment opens as it does from the list.
+  void _openLink(String? url) {
+    if (url == null) return;
+    final attachment = noteLinkedFiles('[]($url)').firstOrNull;
+    if (attachment != null) {
+      final id = attachment['id'];
+      unawaited(
+        _openAttachment(
+          _note?.attachments.firstWhereOrNull((f) => f['id'] == id) ??
+              attachment,
+        ),
+      );
+      return;
+    }
+    final uri = Uri.tryParse(url);
+    if (uri != null && (uri.isScheme('http') || uri.isScheme('https'))) {
+      unawaited(launchUrl(uri, mode: LaunchMode.externalApplication));
+    }
+  }
+
   /// Plays a recording; opens any other file as the chat does.
   Future<void> _openAttachment(Map<String, dynamic> file) async {
     final name = file['name']?.toString() ?? '';
@@ -2265,6 +2293,8 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
         FileTypeUtils.isAudio(FileTypeUtils.extensionFromName(name))) {
       return _playAudioFile(file);
     }
+    if (_openingFileId != null) return;
+    setState(() => _openingFileId = fileId);
     try {
       final downloaded = await downloadServerFile(
         url: '/api/v1/files/$fileId/content',
@@ -2288,6 +2318,8 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
         data: {'errorType': error.runtimeType.toString()},
       );
       if (mounted) _showError(AppLocalizations.of(context)!.errorMessage);
+    } finally {
+      if (mounted) setState(() => _openingFileId = null);
     }
   }
 
