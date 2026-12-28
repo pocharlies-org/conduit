@@ -23,6 +23,10 @@ sealed class Tool with _$Tool {
     /// source (an older cache row or a server that omits it) never said, so a
     /// refresh may still answer it; it is not a denial.
     bool? hasUserValves,
+
+    /// Whether this account has authorized an OAuth connector. The server only
+    /// sends it for those, so null means there is nothing to authorize.
+    bool? authenticated,
     int? createdAt,
     int? updatedAt,
   }) = _Tool;
@@ -63,6 +67,9 @@ sealed class Tool with _$Tool {
       hasUserValves: json['has_user_valves'] is bool
           ? json['has_user_valves'] as bool
           : null,
+      authenticated: json['authenticated'] is bool
+          ? json['authenticated'] as bool
+          : null,
       createdAt: parseInt(json['created_at']),
       updatedAt: parseInt(json['updated_at']),
     );
@@ -79,6 +86,7 @@ sealed class Tool with _$Tool {
     if (accessGrants.isNotEmpty) 'access_grants': accessGrants,
     'write_access': writeAccess,
     if (hasUserValves != null) 'has_user_valves': hasUserValves,
+    if (authenticated != null) 'authenticated': authenticated,
     if (createdAt != null) 'created_at': createdAt,
     if (updatedAt != null) 'updated_at': updatedAt,
   };

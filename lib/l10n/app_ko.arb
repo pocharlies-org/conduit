@@ -1488,6 +1488,7 @@
   "@noToolsAvailable": {
     "description": "Empty state shown when no tools are available in the composer overflow menu."
   },
+  "toolNeedsAuthorization": "인증되지 않았습니다. 웹에서 인증하세요.",
   "failedToLoadTools": "도구를 불러올 수 없습니다",
   "@failedToLoadTools": {
     "description": "Error shown when the composer overflow menu cannot load tools."

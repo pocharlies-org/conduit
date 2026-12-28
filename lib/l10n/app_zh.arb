@@ -1703,6 +1703,7 @@
   "@noToolsAvailable": {
     "description": "Empty state shown when no tools are available in the composer overflow menu."
   },
+  "toolNeedsAuthorization": "未授权。请在网页端授权。",
   "failedToLoadTools": "无法加载工具",
   "@failedToLoadTools": {
     "description": "Error shown when the composer overflow menu cannot load tools."

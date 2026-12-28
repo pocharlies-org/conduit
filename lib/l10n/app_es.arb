@@ -1703,6 +1703,7 @@
   "@noToolsAvailable": {
     "description": "Empty state shown when no tools are available in the composer overflow menu."
   },
+  "toolNeedsAuthorization": "Sin autorizar. Autorízalo en la web.",
   "failedToLoadTools": "No se pudieron cargar las herramientas",
   "@failedToLoadTools": {
     "description": "Error shown when the composer overflow menu cannot load tools."

@@ -290,6 +290,7 @@ class _ComposerAttachmentKeyboardState
     final toolsSection = ref.watch(toolsListProvider).when(
             data: (tools) {
               final toolItems = buildComposerOverflowToolItems(
+                l10n: l10n,
                 availableTools: tools,
                 selectedToolIds: selectedToolIds,
               );
@@ -300,6 +301,13 @@ class _ComposerAttachmentKeyboardState
                 return _buildOverflowItemTile(
                   item: item,
                   onChanged: (selected) {
+                    final toolId = ComposerOverflowActionIds.toolIdFrom(
+                      item.id,
+                    );
+                    if (toolId != null &&
+                        composerToolNeedsAuthorization(ref, toolId)) {
+                      widget.onDismiss?.call();
+                    }
                     setComposerOverflowSelection(
                       ref,
                       actionId: item.id,

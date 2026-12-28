@@ -409,6 +409,10 @@
   "@noToolsAvailable": {
     "description": "Empty state shown when no tools are available in the composer overflow menu."
   },
+  "toolNeedsAuthorization": "Not authorized. Authorize it on the web.",
+  "@toolNeedsAuthorization": {
+    "description": "Subtitle of an OAuth connector row the account has not authorized yet; tapping it opens the web app."
+  },
   "failedToLoadTools": "Failed to load tools",
   "@failedToLoadTools": {
     "description": "Error shown when the composer overflow menu cannot load tools."
