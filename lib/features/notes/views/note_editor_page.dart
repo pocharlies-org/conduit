@@ -2391,7 +2391,11 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
       );
       _savedMarkdown = _contentMarkdown;
       _updateWordCount();
+      // A refusal for new pages ends with the draft: offer the web again and
+      // read the note as it is now.
+      if (_hasPages) _writeRefused = false;
     });
+    if (_hasPages) unawaited(_refreshNote());
   }
 
   Widget _buildAccessNotice(BuildContext context, String notice) {

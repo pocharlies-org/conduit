@@ -379,6 +379,11 @@ void main() {
       contains('unsaved'),
     );
     await expectNothingQueued();
+
+    api.detail = _twoPages();
+    await tester.tap(find.text(l10n(tester).noteDiscardChanges));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n(tester).noteEditOnWeb), findsOneWidget);
   });
 
   testWidgets('a read-only note names who shared it, with a lock', (
