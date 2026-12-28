@@ -7,6 +7,13 @@ RegExp _fileLink([String id = r'[\w-]+']) => RegExp(
   '(?<!!)\\[((?:\\\\.|[^\\[\\]\\\\])*)\\]\\(/api/v1/files/($id)/content\\)',
 );
 
+/// [markdown] with [map] applied to the name of every attachment link.
+String mapNoteFileLabels(String markdown, String Function(String label) map) =>
+    markdown.replaceAllMapped(
+      _fileLink(),
+      (m) => '[${map(m.group(1)!)}](/api/v1/files/${m.group(2)}/content)',
+    );
+
 /// The files linked from [markdown], in the shape of a `data.files` entry.
 List<Map<String, dynamic>> noteLinkedFiles(String markdown) {
   final files = <String, Map<String, dynamic>>{};

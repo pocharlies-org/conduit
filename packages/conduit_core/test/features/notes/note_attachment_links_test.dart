@@ -16,6 +16,20 @@ void main() {
     check(removeNoteFileLink('$link\n', 'f-1')).isEmpty();
   });
 
+  test('a file name with markdown markers stays one link', () {
+    for (final name in ['informe_QA_final.pdf', 'a*b*c.pdf', 'a__b__ ~~c~~']) {
+      final stored = '**bold** [$name](/api/v1/files/f-1/content)\n';
+
+      final document = documentFromMarkdown(stored);
+
+      final linked = document.toDelta().toList().where(
+        (op) => op.attributes?.containsKey('a') ?? false,
+      );
+      check(linked.map((op) => op.data)).deepEquals([name]);
+      check(markdownFromDocument(document).trimRight()).equals(stored.trimRight());
+    }
+  });
+
   test('the editor keeps the links and images of an existing note', () {
     const stored =
         'Text ![map](/api/v1/files/img-1/content) more\n\n'
