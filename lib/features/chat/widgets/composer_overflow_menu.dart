@@ -250,7 +250,8 @@ class _ComposerAttachmentKeyboardState
         camera: widget.onCameraCapture != null,
         web: widget.onWebAttachment != null,
         imageGeneration:
-            imageGenAvailable && widget.onCreateImage != null,
+            ref.watch(imageGenerationServerAvailableProvider) &&
+            widget.onCreateImage != null,
       ),
     );
 
