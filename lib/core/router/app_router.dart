@@ -163,7 +163,10 @@ final goRouterProvider = Provider<GoRouter>((ref) {
           path: Routes.web,
           name: RouteNames.web,
           pageBuilder: (context, state) =>
-              _buildNoTransitionPage(state: state, child: const WebShellPage()),
+              _buildNoTransitionPage(
+            state: state,
+            child: WebShellPage(noteId: state.uri.queryParameters['note']),
+          ),
         ),
         GoRoute(
           path: Routes.channel,

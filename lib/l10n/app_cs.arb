@@ -5401,5 +5401,7 @@
     "description": "Note instructing the user to include protocol in URL."
   },
   "accountsAddressChangeStopsReply": "Změna používané adresy ji zastaví.",
-  "accountsAddressChangeAnyway": "Přesto změnit"
+  "accountsAddressChangeAnyway": "Přesto změnit",
+  "noteMultiPageNotice": "Tato poznámka má několik stránek. Upravte ji na webu.",
+  "noteEditOnWeb": "Upravit na webu"
 }

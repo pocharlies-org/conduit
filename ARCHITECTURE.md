@@ -22,6 +22,10 @@ Riverpod 3.4 con codegen, go_router 18, dio 5, drift, freezed, pigeon (`pigeons/
 - Herramientas del servidor: `ToolsList` y `Tool` en `conduit_core`. Las conexiones y su permiso los define el servidor.
 - Conexiones personales: `conduit_core/lib/features/integrations`, `lib/features/integrations`.
 - Lo que la app no tiene nativo: `WebShellPage` (`Routes.web`, OWU-144).
+- Notas: desde Open WebUI 0.14 el servidor guarda `data.pages` y rechaza un guardado que las incluya. Las actualizaciones
+  pasan por `noteUpdateBody`, y las altas que reenvían `data` guardada, por `noteCreateData`
+  (`conduit_core/lib/models/note.dart`); una nota de varias páginas es de solo lectura en la app y se edita en la web
+  (DGX-2613).
 
 ## Cómo se construye
 Lógica sin UI en `conduit_core` (Riverpod sin Flutter); UI en `lib/features/<área>`; textos en todos los `lib/l10n/app_*.arb`.
