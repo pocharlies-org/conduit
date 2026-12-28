@@ -112,7 +112,7 @@ XCODE_XCCONFIG_FILE="$PWD/ios/Flutter/ArmOnly.xcconfig" flutter build ios --rele
 
 Merging to `main` publishes nothing by itself: run `Scripts/testflight.sh subir`
 on the signing Mac (`ssh mac`, MacBook Casa). It archives the app (`com.morenoibanez.chat`)
-with its widget and share extension, signs all three manually with the store
+with its widget, share and screen share extensions, signs all four manually with the store
 profiles from `Scripts/perfil-tienda.py`, uploads to App Store Connect, waits for
 the build to be `VALID` and adds it to the internal testers group. The build
 number is the UTC timestamp (`YYYYMMDDHHMMSS`); the version comes from
@@ -144,6 +144,9 @@ EOF
 The run ends with `build <N> en el grupo de pruebas`. An `aviso:` line instead
 means the upload went through but the group assignment has to be done in App
 Store Connect. `ensayo` instead of `subir` archives and exports without uploading.
+
+Each extension needs its App ID in the Apple developer portal with the app group
+`group.com.morenoibanez.chat`; the script does not create App IDs.
 
 `mac-build` cannot publish today (measured 2026-12-28): its `xcode-select` points
 to the Command Line Tools and Dart native-asset hooks do not inherit
