@@ -7,6 +7,7 @@ import 'package:conduit_core/features/chat/providers/chat_providers.dart';
 import 'package:conduit_core/features/chat/realtime_call/realtime_bridge_transport.dart';
 import 'package:conduit_core/features/chat/realtime_call/realtime_call_availability.dart';
 import 'package:conduit_core/features/chat/realtime_call/realtime_call_ports.dart';
+import 'package:conduit_core/features/chat/realtime_call/realtime_call_prompt.dart';
 import 'package:conduit_core/features/chat/voice_call/voice_call_eligibility.dart';
 import 'package:conduit_core/features/chat/voice_mode/chat_voice_mode_controller.dart';
 import 'package:conduit_core/models/chat_message.dart';
@@ -2429,6 +2430,110 @@ void main() {
     await controller.stop();
   });
 
+  ProviderContainer screenShareContainer(
+    Model model,
+    _FakeVoiceInputService input,
+    _FakeScreenCapture screen,
+  ) {
+    final container = ProviderContainer(
+      overrides: [
+        ...openWebUiStorageOpenOverrides(),
+        authNavigationStateProvider.overrideWithValue(
+          AuthNavigationState.authenticated,
+        ),
+        selectedModelProvider.overrideWithValue(model),
+        appSettingsProvider.overrideWithValue(const AppSettings()),
+        reviewerModeProvider.overrideWithValue(true),
+        voiceModeInputProvider.overrideWithValue(input),
+        voiceModeSpeechProvider.overrideWithValue(
+          _FakeTextToSpeechService()..holdCompletion = true,
+        ),
+        voiceCallKitProvider.overrideWithValue(_UnavailableCallKitService()),
+        chatVoiceModeBackgroundCoordinatorProvider.overrideWithValue(
+          _FakeChatVoiceBackgroundCoordinator(),
+        ),
+        voiceAudioSessionProvider.overrideWithValue(
+          _FakeChatVoiceAudioSessionCoordinator(),
+        ),
+        screenCaptureProvider.overrideWithValue(screen),
+      ],
+    );
+    addTearDown(container.dispose);
+    return container;
+  }
+
+  test('a shared screen goes with the turn until the call ends', () async {
+    final input = _FakeVoiceInputService();
+    final screen = _FakeScreenCapture();
+    final container = screenShareContainer(_model, input, screen);
+    final controller = container.read(chatVoiceModeControllerProvider.notifier);
+    await controller.start(startNewConversation: false);
+
+    await controller.toggleScreenShare();
+    check(container.read(chatVoiceModeControllerProvider).isSharingScreen)
+        .isTrue();
+    await input.completeCurrent('what is on my screen');
+    await _until(
+      () => container
+          .read(chatMessagesProvider)
+          .any((message) => message.role == 'user'),
+    );
+
+    final sent = container
+        .read(chatMessagesProvider)
+        .firstWhere((message) => message.role == 'user');
+    check(sent.attachmentIds)
+        .isNotNull()
+        .deepEquals(['data:image/jpeg;base64,AQID']);
+
+    await controller.stop();
+    check(screen.stops).equals(1);
+    check(container.read(chatVoiceModeControllerProvider).isSharingScreen)
+        .isFalse();
+  });
+
+  test('screen share says why it cannot start', () async {
+    const blind = Model(
+      id: 'blind',
+      name: 'Blind',
+      capabilities: {'vision': false},
+    );
+    final screen = _FakeScreenCapture();
+    final container = screenShareContainer(
+      blind,
+      _FakeVoiceInputService(),
+      screen,
+    );
+    final controller = container.read(chatVoiceModeControllerProvider.notifier);
+    await controller.start(
+      startNewConversation: false,
+      admittedModel: blind,
+    );
+
+    await controller.toggleScreenShare();
+
+    var snapshot = container.read(chatVoiceModeControllerProvider);
+    check(snapshot.notice)
+        .equals(ChatVoiceModeNotice.screenShareNeedsVision);
+    check(snapshot.isSharingScreen).isFalse();
+    check(screen.starts).equals(0);
+    await controller.stop();
+
+    final refused = _FakeScreenCapture()..result = ScreenCaptureStart.denied;
+    final other = screenShareContainer(
+      _model,
+      _FakeVoiceInputService(),
+      refused,
+    );
+    final second = other.read(chatVoiceModeControllerProvider.notifier);
+    await second.start(startNewConversation: false);
+    await second.toggleScreenShare();
+    snapshot = other.read(chatVoiceModeControllerProvider);
+    check(snapshot.notice).equals(ChatVoiceModeNotice.screenShareDenied);
+    check(snapshot.isSharingScreen).isFalse();
+    await second.stop();
+  });
+
   group('realtime voice', () {
     late _FakeVoiceInputService input;
     late _RealtimeBridge bridge;
@@ -2445,9 +2550,20 @@ void main() {
       VoiceCallKitPort? callKit,
       Future<void>? routeFound,
       void Function()? onRouteAsked,
+      _FakeScreenCapture? screen,
     }) {
       final container = ProviderContainer(
         overrides: [
+          // A delegated turn goes through the chat's own send.
+          if (screen != null) ...[
+            ...openWebUiStorageOpenOverrides(),
+            authNavigationStateProvider.overrideWithValue(
+              AuthNavigationState.authenticated,
+            ),
+            selectedModelProvider.overrideWithValue(_model),
+            reviewerModeProvider.overrideWithValue(true),
+            screenCaptureProvider.overrideWithValue(screen),
+          ],
           appSettingsProvider.overrideWithValue(const AppSettings()),
           voiceModeInputProvider.overrideWithValue(input),
           voiceModeSpeechProvider.overrideWithValue(_FakeTextToSpeechService()),
@@ -2516,6 +2632,61 @@ void main() {
       check(audio.stopped).isTrue();
       check(container.read(chatVoiceModeControllerProvider).isActive)
           .isFalse();
+    });
+
+    test('a request the voice delegates carries the shared screen', () async {
+      final container = realtimeContainer(screen: _FakeScreenCapture());
+      final controller = container.read(
+        chatVoiceModeControllerProvider.notifier,
+      );
+      await controller.start(
+        startNewConversation: false,
+        admittedModel: _model,
+      );
+      await controller.toggleScreenShare();
+
+      for (final type in [
+        'input_audio_buffer.speech_started',
+        'input_audio_buffer.speech_stopped',
+      ]) {
+        bridge.inbox.add({'type': type, 'item_id': 'item-1'});
+      }
+      bridge.inbox.add({
+        'type': 'conversation.item.input_audio_transcription.completed',
+        'item_id': 'item-1',
+        'transcript': 'What is on my screen?',
+      });
+      bridge.inbox.add({
+        'type': 'response.created',
+        'response': {
+          'id': 'resp-1',
+          'metadata': {'input_item_id': 'item-1'},
+        },
+      });
+      bridge.inbox.add({
+        'type': 'response.output_item.done',
+        'response_id': 'resp-1',
+        'item': {
+          'type': 'function_call',
+          'status': 'completed',
+          'name': kDelegateFunctionName,
+          'call_id': 'fn-1',
+          'arguments': '{"request":"describe the screen"}',
+        },
+      });
+      await _until(
+        () => container
+            .read(chatMessagesProvider)
+            .any((message) => message.role == 'user'),
+      );
+
+      check(
+        container
+            .read(chatMessagesProvider)
+            .firstWhere((message) => message.role == 'user')
+            .attachmentIds,
+      ).isNotNull().deepEquals(['data:image/jpeg;base64,AQID']);
+      await controller.stop();
     });
 
     test('a realtime call follows its own chat and ends when another opens',
@@ -2694,6 +2865,27 @@ void main() {
       await controller.stop();
     });
   });
+}
+
+class _FakeScreenCapture implements ScreenCapturePort {
+  ScreenCaptureStart result = ScreenCaptureStart.started;
+  int starts = 0;
+  int stops = 0;
+
+  @override
+  bool get isSupported => true;
+  @override
+  Stream<bool> get sharing => const Stream<bool>.empty();
+  @override
+  Future<ScreenCaptureStart> start() async {
+    starts++;
+    return result;
+  }
+
+  @override
+  Future<void> stop() async => stops++;
+  @override
+  Future<Uint8List?> latestFrame() async => Uint8List.fromList([1, 2, 3]);
 }
 
 class _NullSelectedModel extends SelectedModel {

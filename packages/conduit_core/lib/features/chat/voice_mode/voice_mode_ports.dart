@@ -17,6 +17,7 @@ library;
 
 import 'dart:async';
 import 'dart:io' show Platform;
+import 'dart:typed_data';
 
 import 'package:riverpod/riverpod.dart';
 
@@ -234,6 +235,35 @@ abstract interface class VoiceModePlatformPort {
   Future<void> requestCallRoutingPermission();
 }
 
+/// What asking for a screen capture led to.
+enum ScreenCaptureStart {
+  /// The capture is running.
+  started,
+
+  /// The system asked the user to start it (iOS broadcast picker);
+  /// [ScreenCapturePort.sharing] says when it begins.
+  awaitingUser,
+
+  /// The user or the system refused.
+  denied,
+}
+
+/// The device's screen, as a call shares it with the model.
+abstract interface class ScreenCapturePort {
+  bool get isSupported;
+
+  /// True when a capture begins and false when it ends, including when the
+  /// user ends it from the system UI.
+  Stream<bool> get sharing;
+
+  Future<ScreenCaptureStart> start();
+
+  Future<void> stop();
+
+  /// The screen as it last looked, as JPEG; null before the first frame.
+  Future<Uint8List?> latestFrame();
+}
+
 /// A recognizer that never initializes: the controller reports "voice input
 /// initialization failed" instead of listening.
 class UnavailableVoiceModeInput implements VoiceModeInput {
@@ -392,6 +422,22 @@ class NoVoiceBackground implements VoiceBackgroundPort {
   Future<void> setExternalAudioSessionOwner(bool isExternal) async {}
 }
 
+/// No screen to share.
+class UnavailableScreenCapture implements ScreenCapturePort {
+  const UnavailableScreenCapture();
+
+  @override
+  bool get isSupported => false;
+  @override
+  Stream<bool> get sharing => const Stream<bool>.empty();
+  @override
+  Future<ScreenCaptureStart> start() async => ScreenCaptureStart.denied;
+  @override
+  Future<void> stop() async {}
+  @override
+  Future<Uint8List?> latestFrame() async => null;
+}
+
 /// `dart:io`'s platform, with no permission prompts. On a test host neither
 /// flag is set, which is what the controller's tests expect.
 class HostVoiceModePlatform implements VoiceModePlatformPort {
@@ -425,6 +471,11 @@ final voiceCallKitProvider = Provider<VoiceCallKitPort>(
 /// The call's audio session.
 final voiceAudioSessionProvider = Provider<VoiceAudioSessionPort>(
   (ref) => const NoVoiceAudioSession(),
+);
+
+/// The screen a call can share.
+final screenCaptureProvider = Provider<ScreenCapturePort>(
+  (ref) => const UnavailableScreenCapture(),
 );
 
 /// The call's background lease.

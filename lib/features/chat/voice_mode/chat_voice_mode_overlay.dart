@@ -140,6 +140,14 @@ class _ExpandedVoicePanel extends ConsumerWidget {
                           color: theme.textSecondary,
                         ),
                       ),
+                      if (snapshot.isSharingScreen)
+                        Text(
+                          l10n.voiceCallSharingScreen,
+                          style: AppTypography.small.copyWith(
+                            color: theme.textPrimary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -215,6 +223,21 @@ class _ExpandedVoicePanel extends ConsumerWidget {
                       ? controller.resume
                       : (snapshot.canPause ? controller.pause : null),
                 ),
+                if (controller.canShareScreen) ...[
+                  const SizedBox(width: Spacing.sm),
+                  _CircleAction(
+                    tooltip: snapshot.isSharingScreen
+                        ? l10n.voiceCallStopScreenShare
+                        : l10n.voiceCallShareScreen,
+                    icon: snapshot.isSharingScreen
+                        ? Icons.stop_screen_share_rounded
+                        : Icons.screen_share_rounded,
+                    active: snapshot.isSharingScreen,
+                    onPressed: snapshot.isActive
+                        ? controller.toggleScreenShare
+                        : null,
+                  ),
+                ],
                 const Spacer(),
                 _CircleAction(
                   tooltip: l10n.voiceCallEnd,
@@ -275,6 +298,16 @@ class _CollapsedVoicePill extends ConsumerWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
+                if (snapshot.isSharingScreen) ...[
+                  const SizedBox(width: Spacing.sm),
+                  _AdaptiveVoiceAction(
+                    tooltip: l10n.voiceCallStopScreenShare,
+                    onPressed: controller.toggleScreenShare,
+                    icon: Icons.stop_screen_share_rounded,
+                    active: true,
+                    compact: true,
+                  ),
+                ],
                 const SizedBox(width: Spacing.sm),
                 _AdaptiveVoiceAction(
                   tooltip: l10n.voiceCallExpand,
@@ -478,12 +511,14 @@ class _CircleAction extends StatelessWidget {
     required this.icon,
     required this.onPressed,
     this.destructive = false,
+    this.active = false,
   });
 
   final String tooltip;
   final IconData icon;
   final VoidCallback? onPressed;
   final bool destructive;
+  final bool active;
 
   @override
   Widget build(BuildContext context) {
@@ -492,6 +527,7 @@ class _CircleAction extends StatelessWidget {
       onPressed: onPressed,
       icon: icon,
       destructive: destructive,
+      active: active,
     );
   }
 }
@@ -503,6 +539,7 @@ class _AdaptiveVoiceAction extends StatelessWidget {
     required this.onPressed,
     this.destructive = false,
     this.compact = false,
+    this.active = false,
   });
 
   final String tooltip;
@@ -510,6 +547,9 @@ class _AdaptiveVoiceAction extends StatelessWidget {
   final VoidCallback? onPressed;
   final bool destructive;
   final bool compact;
+
+  /// A toggle that is on: filled, so it reads without comparing icons.
+  final bool active;
 
   @override
   Widget build(BuildContext context) {
@@ -521,6 +561,8 @@ class _AdaptiveVoiceAction extends StatelessWidget {
         ? theme.iconDisabled
         : destructive
         ? Theme.of(context).colorScheme.onError
+        : active
+        ? theme.buttonPrimaryText
         : theme.iconSecondary;
 
     return AdaptiveTooltip(
@@ -532,13 +574,15 @@ class _AdaptiveVoiceAction extends StatelessWidget {
         child: AdaptiveButton.child(
           onPressed: onPressed,
           enabled: onPressed != null,
-          style: usesOpaqueFallback
+          style: usesOpaqueFallback || active
               ? AdaptiveButtonStyle.filled
               : destructive
               ? AdaptiveButtonStyle.filled
               : AdaptiveButtonStyle.glass,
           color: destructive
               ? Theme.of(context).colorScheme.error
+              : active
+              ? theme.buttonPrimary
               : usesOpaqueFallback
               ? theme.surfaceContainerHighest
               : color,

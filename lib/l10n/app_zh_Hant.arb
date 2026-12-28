@@ -3806,5 +3806,11 @@
   "accountsAddressChangeAnyway": "仍要變更",
   "noteMultiPageNotice": "此筆記有多個頁面。請在網頁版中編輯。",
   "noteEditOnWeb": "在網頁版編輯",
-  "signInAccountRefused": "此帳號沒有存取權限。請重新登入以使用其他帳號。"
+  "signInAccountRefused": "此帳號沒有存取權限。請重新登入以使用其他帳號。",
+  "voiceCallShareScreen": "分享螢幕",
+  "voiceCallStopScreenShare": "停止分享螢幕",
+  "voiceCallScreenShareNeedsVision": "此模型無法辨識圖片。要分享螢幕，請選擇支援視覺的模型。",
+  "voiceCallScreenShareDenied": "openChat 沒有分享螢幕的權限。請再點一下按鈕並允許。",
+  "voiceCallScreenShareAwaitingUser": "點一下「開始直播」以分享螢幕。",
+  "voiceCallSharingScreen": "正在分享螢幕"
 }

@@ -931,3 +931,23 @@ abstract class NativeSheetFlutterApi {
   );
   void commitEditProfile(PlatformNativeEditProfileCommittedEvent event);
 }
+
+enum PlatformScreenCaptureStart { started, awaitingUser, denied }
+
+/// The device's screen, shared with the model during a voice call.
+@HostApi()
+abstract class ScreenCaptureHostApi {
+  @async
+  PlatformScreenCaptureStart start();
+
+  void stop();
+
+  /// The last frame as JPEG; null while nothing is being captured.
+  @async
+  Uint8List? latestFrame();
+}
+
+@FlutterApi()
+abstract class ScreenCaptureFlutterApi {
+  void onSharingChanged(bool sharing);
+}

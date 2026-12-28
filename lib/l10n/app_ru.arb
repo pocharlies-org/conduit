@@ -3806,5 +3806,11 @@
   "accountsAddressChangeAnyway": "Всё равно изменить",
   "noteMultiPageNotice": "В этой заметке несколько страниц. Редактируйте её в веб-версии.",
   "noteEditOnWeb": "Редактировать в вебе",
-  "signInAccountRefused": "У этой учётной записи нет доступа. Войдите снова, чтобы использовать другую."
+  "signInAccountRefused": "У этой учётной записи нет доступа. Войдите снова, чтобы использовать другую.",
+  "voiceCallShareScreen": "Поделиться экраном",
+  "voiceCallStopScreenShare": "Прекратить показ экрана",
+  "voiceCallScreenShareNeedsVision": "Эта модель не видит изображения. Чтобы показать экран, выберите модель с поддержкой изображений.",
+  "voiceCallScreenShareDenied": "У openChat нет разрешения на показ экрана. Нажмите кнопку ещё раз и разрешите.",
+  "voiceCallScreenShareAwaitingUser": "Нажмите «Начать трансляцию», чтобы показать экран.",
+  "voiceCallSharingScreen": "Экран транслируется"
 }

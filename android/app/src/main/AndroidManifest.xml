@@ -26,6 +26,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" tools:node="remove"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
@@ -135,6 +136,13 @@
             android:enabled="true"
             android:exported="false"
             android:foregroundServiceType="dataSync|microphone"/>
+
+        <!-- Screen shared with the model during a voice call -->
+        <service
+            android:name=".ScreenCaptureService"
+            android:exported="false"
+            android:stopWithTask="true"
+            android:foregroundServiceType="mediaProjection"/>
 
         <!-- flutter_callkit_incoming declares camera here, but Conduit does not
              use a foreground service for background camera streaming. Keep the

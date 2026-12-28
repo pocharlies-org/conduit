@@ -63,6 +63,7 @@ import 'package:conduit_core/persistence/persistence_providers.dart';
 import 'package:conduit_core/persistence/preferences_store.dart';
 
 import 'core/router/app_router.dart';
+import 'core/services/screen_capture_service.dart';
 import 'core/services/native_sheet_bridge.dart';
 import 'core/services/native_sheet_hydration_service.dart';
 import 'shared/services/flutter_ui_requests.dart';
@@ -461,6 +462,11 @@ void main() {
           voiceModePlatformProvider.overrideWithValue(
             const FlutterVoiceModePlatform(),
           ),
+          screenCaptureProvider.overrideWith((ref) {
+            final capture = PlatformScreenCapture();
+            ref.onDispose(capture.dispose);
+            return capture;
+          }),
           // A realtime voice needs the native echo-cancelled audio engine.
           realtimePcmAudioFactoryProvider.overrideWithValue(
             () => _hasRealtimeAudio ? MethodChannelRealtimePcmAudio() : null,

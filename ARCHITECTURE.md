@@ -34,6 +34,7 @@ Riverpod 3.4 con codegen, go_router 18, dio 5, drift, freezed, pigeon (`pigeons/
   (DGX-2627). Una página abierta desde la barra lateral la cierra antes
   (`closeSidebarDrawerIfOverlay`), o queda por debajo.
 - `ios/Runner/StartVoiceCallIntent.swift` se compila en Runner y en `ConduitWidgetExtension` (control de iOS 18).
+- Pantalla en la llamada: puerto `ScreenCapturePort` (`conduit_core`), `ios/ScreenShareExtension` (App ID propio y mismo App Group) y `ScreenCaptureService.kt`; solo queda el último fotograma, que viaja como imagen del turno.
 - Notas: desde Open WebUI 0.14 el servidor guarda `data.pages` y rechaza un guardado que las incluya. Las actualizaciones
   pasan por `noteUpdateBody`, y las altas que reenvían `data` guardada, por `noteCreateData`
   (`conduit_core/lib/models/note.dart`); una nota de varias páginas es de solo lectura en la app y se edita en la web

@@ -5415,5 +5415,11 @@
   "accountsAddressChangeAnyway": "Přesto změnit",
   "noteMultiPageNotice": "Tato poznámka má několik stránek. Upravte ji na webu.",
   "noteEditOnWeb": "Upravit na webu",
-  "signInAccountRefused": "Tento účet nemá přístup. Přihlaste se znovu a použijte jiný."
+  "signInAccountRefused": "Tento účet nemá přístup. Přihlaste se znovu a použijte jiný.",
+  "voiceCallShareScreen": "Sdílet obrazovku",
+  "voiceCallStopScreenShare": "Ukončit sdílení obrazovky",
+  "voiceCallScreenShareNeedsVision": "Tento model nevidí obrázky. Chcete-li sdílet obrazovku, vyberte model s viděním.",
+  "voiceCallScreenShareDenied": "openChat nemá oprávnění sdílet vaši obrazovku. Klepněte na tlačítko znovu a povolte to.",
+  "voiceCallScreenShareAwaitingUser": "Obrazovku nasdílíte klepnutím na Zahájit vysílání.",
+  "voiceCallSharingScreen": "Sdílíte obrazovku"
 }

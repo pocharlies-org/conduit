@@ -507,6 +507,7 @@ class MainActivity : FlutterFragmentActivity() {
     private lateinit var realtimeAudioBridge: RealtimeAudioBridge
     private lateinit var imageGalleryBridge: ImageGalleryBridge
     private lateinit var telecomCallBridge: TelecomCallBridge
+    private lateinit var screenCaptureBridge: ScreenCaptureBridge
 
     override fun onCreate(savedInstanceState: Bundle?) {
         reconcileInterruptedShareImportIfNeeded()
@@ -616,6 +617,8 @@ class MainActivity : FlutterFragmentActivity() {
         imageGalleryBridge.setup(flutterEngine)
         telecomCallBridge = TelecomCallBridge(this)
         telecomCallBridge.setup(flutterEngine)
+        screenCaptureBridge = ScreenCaptureBridge(this)
+        screenCaptureBridge.setup(flutterEngine)
 
         methodChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, ASSISTANT_CHANNEL)
         shareChannel = MethodChannel(
@@ -1738,6 +1741,9 @@ class MainActivity : FlutterFragmentActivity() {
         }
         if (::imageGalleryBridge.isInitialized) {
             imageGalleryBridge.dispose()
+        }
+        if (::screenCaptureBridge.isInitialized) {
+            screenCaptureBridge.dispose()
         }
         if (::backgroundStreamingHandler.isInitialized) {
             backgroundStreamingHandler.cleanup()
