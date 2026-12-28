@@ -3700,10 +3700,11 @@ ActiveChatStream attachUnifiedChunkedStreaming({
             );
           } catch (_) {}
         }
-      } else if (type == 'chat:tasks:cancel') {
+      } else if (type == 'chat:tasks:cancel' || type == 'chat:runs:cancel') {
+        // `runs` is the Open WebUI 0.14 name of the same event.
         final targetId = resolveTargetMessageIdForStream(
           messageId,
-          eventType: 'chat:tasks:cancel',
+          eventType: type!,
           incomingSessionId: incomingSessionId,
           allowBindingForeignMessage: true,
         );
