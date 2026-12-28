@@ -56,6 +56,10 @@ sealed class NoteData with _$NoteData {
 
     /// Attached files (if any)
     @_FileListConverter() List<Map<String, dynamic>>? files,
+
+    /// How many pages the server keeps in this note (Open WebUI 0.14+). With
+    /// more than one, [content] is the server's read-only join of all of them.
+    @JsonKey(includeToJson: false) @Default(1) int pageCount,
   }) = _NoteData;
 
   factory NoteData.fromJson(Map<String, dynamic> json) =>
@@ -234,7 +238,16 @@ class _NoteDataConverter implements JsonConverter<NoteData, Object?> {
         files = filesJson.whereType<Map<String, dynamic>>().toList();
       }
 
-      return NoteData(content: content, versions: versions, files: files);
+      final pagesJson = json['pages'];
+
+      return NoteData(
+        content: content,
+        versions: versions,
+        files: files,
+        pageCount: pagesJson is List && pagesJson.length > 1
+            ? pagesJson.length
+            : 1,
+      );
     }
     return const NoteData();
   }
@@ -260,6 +273,43 @@ class _MetadataConverter
 
   @override
   Object? toJson(Map<String, dynamic>? object) => object;
+}
+
+/// `data` keys Open WebUI 0.14 derives from the pages; a stored note carries
+/// them back, and an update that includes `pages` is refused.
+const _serverDerivedNoteKeys = {'pages_revision', 'search_text', 'inline_tags'};
+
+/// The `data` to create a note with. A single page is dropped so the server
+/// rebuilds it from `content`, which is what the app edits; several pages (a
+/// conflict copy) are sent as they are.
+Map<String, dynamic> noteCreateData(Map<String, dynamic> data) {
+  final pages = data['pages'];
+  return {...data}..removeWhere(
+    (key, _) =>
+        _serverDerivedNoteKeys.contains(key) ||
+        (key == 'pages' && pages is List && pages.length <= 1),
+  );
+}
+
+/// The body of a note update. `content` is written to the note's only page;
+/// with several pages it is the server's join of them and is never sent back.
+Map<String, dynamic> noteUpdateBody(Map<String, dynamic> body) {
+  final data = body['data'];
+  if (data is! Map) return body;
+  final pages = data['pages'];
+  if (pages is! List) return body;
+  final single = pages.length == 1 ? pages.single : null;
+  return {
+    ...body,
+    if (single is Map) 'page_id': single['id'],
+    'data': {...data}
+      ..removeWhere(
+        (key, _) =>
+            key == 'pages' ||
+            _serverDerivedNoteKeys.contains(key) ||
+            (key == 'content' && pages.length > 1),
+      ),
+  };
 }
 
 /// Form data for creating a new note.

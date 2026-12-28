@@ -18,6 +18,13 @@ bool webShellIsInternal(String candidate, String base) {
   return host != null && host.isNotEmpty && host == Uri.tryParse(base)?.host;
 }
 
+/// The page the shell opens on: the server home, or one note.
+String webShellStartUrl(String base, String? noteId) {
+  if (noteId == null || noteId.isEmpty) return base;
+  final root = base.endsWith('/') ? base.substring(0, base.length - 1) : base;
+  return '$root/notes/${Uri.encodeComponent(noteId)}';
+}
+
 /// The only identity providers a sign-in may show inside the shell, which has
 /// no address bar. Exact hosts: other subdomains serve content of their own.
 const webShellSignInHosts = {'auth-next.e-dani.com'};
@@ -45,7 +52,11 @@ String? webShellSignInHost(String candidate, String base, String? current) {
 /// leave through the system browser instead of stranding the app, except the
 /// identity provider of a sign-in under way, which has to return here.
 class WebShellPage extends ConsumerStatefulWidget {
-  const WebShellPage({super.key});
+  const WebShellPage({super.key, this.noteId});
+
+  /// Opens this note instead of the home page. An id, never a URL: the shell
+  /// carries the session cookie.
+  final String? noteId;
 
   @override
   ConsumerState<WebShellPage> createState() => _WebShellPageState();
@@ -79,16 +90,25 @@ class _WebShellPageState extends ConsumerState<WebShellPage> {
               message: '',
               isCompact: true,
             )
-          : _WebShellWebView(baseUrl: baseUrl, token: token),
+          : _WebShellWebView(
+              baseUrl: baseUrl,
+              token: token,
+              noteId: widget.noteId,
+            ),
     );
   }
 }
 
 class _WebShellWebView extends StatefulWidget {
-  const _WebShellWebView({required this.baseUrl, required this.token});
+  const _WebShellWebView({
+    required this.baseUrl,
+    required this.token,
+    this.noteId,
+  });
 
   final String baseUrl;
   final String token;
+  final String? noteId;
 
   @override
   State<_WebShellWebView> createState() => _WebShellWebViewState();
@@ -108,7 +128,9 @@ class _WebShellWebViewState extends State<_WebShellWebView> {
     );
     if (!mounted) return;
     await controller.loadUrl(
-      urlRequest: URLRequest(url: WebUri(widget.baseUrl)),
+      urlRequest: URLRequest(
+        url: WebUri(webShellStartUrl(widget.baseUrl, widget.noteId)),
+      ),
     );
   }
 

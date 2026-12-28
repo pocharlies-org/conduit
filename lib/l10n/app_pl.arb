@@ -6333,5 +6333,7 @@
     "description": "Note instructing the user to include protocol in URL."
   },
   "accountsAddressChangeStopsReply": "Zmiana używanego adresu ją zatrzyma.",
-  "accountsAddressChangeAnyway": "Zmień mimo to"
+  "accountsAddressChangeAnyway": "Zmień mimo to",
+  "noteMultiPageNotice": "Ta notatka ma kilka stron. Edytuj ją w przeglądarce.",
+  "noteEditOnWeb": "Edytuj w przeglądarce"
 }

@@ -424,8 +424,22 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
   bool get _readOnly =>
       _writeRefused ||
       _note == null ||
+      _hasPages ||
       noteWriteAccess(_note!, accountId: _openUserId) !=
           NoteWriteAccess.allowed;
+
+  /// Several pages are edited on the web: the app's one text box holds the
+  /// server's join of all of them.
+  bool get _hasPages => (_note?.data.pageCount ?? 1) > 1;
+
+  Future<void> _editOnWeb() async {
+    final note = _note;
+    if (note == null) return;
+    await context.push(
+      Uri(path: Routes.web, queryParameters: {'note': note.id}).toString(),
+    );
+    if (mounted) await _refreshNote();
+  }
 
   String _resolvedTitle() {
     final title = _titleController.text.trim();
@@ -2295,7 +2309,7 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
     if (note == null) return null;
     if (_writeRefused) return l10n.noteAccessRevokedNotice;
     return switch (noteWriteAccess(note, accountId: _openUserId)) {
-      NoteWriteAccess.allowed => null,
+      NoteWriteAccess.allowed => _hasPages ? l10n.noteMultiPageNotice : null,
       NoteWriteAccess.denied => switch (_sharedOwnerName(note)) {
         final String owner => l10n.libraryNoteSharedBy(owner),
         null => l10n.noteReadOnlyNotice,
@@ -2404,6 +2418,15 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
                   ),
                 ],
               ),
+              if (_hasPages && !_writeRefused) ...[
+                const SizedBox(height: Spacing.sm),
+                ConduitButton(
+                  key: const ValueKey<String>('note-edit-on-web'),
+                  text: l10n.noteEditOnWeb,
+                  isCompact: true,
+                  onPressed: _editOnWeb,
+                ),
+              ],
               if (_writeRefused && _hasChanges) ...[
                 const SizedBox(height: Spacing.sm),
                 Wrap(

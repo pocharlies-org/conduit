@@ -153,12 +153,12 @@ mixin _NotesApi on _ApiServiceBase {
     _traceApi('Updating note: $id');
     final response = await _dio.post(
       '/api/v1/notes/$id/update',
-      data: {
+      data: noteUpdateBody({
         'title': ?title,
         'data': ?data,
         'meta': ?meta,
         'access_control': ?accessControl,
-      },
+      }),
       options: _withAuthSnapshot(Options(), authSnapshot),
       cancelToken: cancelToken,
     );
@@ -222,7 +222,7 @@ mixin _NotesApi on _ApiServiceBase {
     try {
       final response = await _dio.post(
         '/api/v1/notes/create',
-        data: {'title': title, 'data': data, 'meta': ?meta},
+        data: {'title': title, 'data': noteCreateData(data), 'meta': ?meta},
       );
       return _requireResponseMap(response.data, 'createNoteRaw');
     } on DioException catch (e) {
@@ -244,7 +244,10 @@ mixin _NotesApi on _ApiServiceBase {
     Map<String, dynamic> patch,
   ) async {
     try {
-      final response = await _dio.post('/api/v1/notes/$id/update', data: patch);
+      final response = await _dio.post(
+        '/api/v1/notes/$id/update',
+        data: noteUpdateBody(patch),
+      );
       return _requireResponseMap(response.data, 'updateNoteRaw $id');
     } on DioException catch (e) {
       final code = e.response?.statusCode;

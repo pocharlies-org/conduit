@@ -3801,5 +3801,7 @@
   "ssoPlatformNotSupported": "SSO-authenticatie wordt niet ondersteund op dit platform. Gebruik in plaats daarvan inloggegevens of LDAP-authenticatie.",
   "useHttpOrHttpsOnly": "Gebruik alleen http:// of https://.",
   "accountsAddressChangeStopsReply": "Als je het gebruikte adres wijzigt, wordt het gestopt.",
-  "accountsAddressChangeAnyway": "Toch wijzigen"
+  "accountsAddressChangeAnyway": "Toch wijzigen",
+  "noteMultiPageNotice": "Deze notitie heeft meerdere pagina's. Bewerk hem op het web.",
+  "noteEditOnWeb": "Op het web bewerken"
 }
