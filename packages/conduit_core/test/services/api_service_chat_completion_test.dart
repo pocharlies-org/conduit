@@ -554,6 +554,25 @@ void main() {
       ).throws<DioException>();
       check(broken.paths).deepEquals(['/api/tasks/chat/chat-1/stop']);
     });
+
+    test('stopping one answer moves to the runs route on 405', () async {
+      final moved = _RouteAdapter(
+        (path) => path.startsWith('/api/tasks/')
+            ? (405, '{}')
+            : (200, '{"status":true}'),
+      );
+      await _buildApiServiceForTest(moved).stopTask('run-1');
+      check(moved.paths.last).equals('/api/v1/runs/run-1/cancel');
+
+      final refused = _RouteAdapter(
+        (path) => path.startsWith('/api/tasks/')
+            ? (405, '{}')
+            : (200, '{"status":false,"message":"Run run-1 not found."}'),
+      );
+      await check(
+        _buildApiServiceForTest(refused).stopTask('run-1'),
+      ).throws<TaskStopNotAcknowledged>();
+    });
   });
 
   group('stopTask', () {
