@@ -141,6 +141,7 @@
         <service
             android:name=".ScreenCaptureService"
             android:exported="false"
+            android:stopWithTask="true"
             android:foregroundServiceType="mediaProjection"/>
 
         <!-- flutter_callkit_incoming declares camera here, but Conduit does not

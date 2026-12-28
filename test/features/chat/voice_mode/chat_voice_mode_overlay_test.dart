@@ -152,6 +152,46 @@ void main() {
     expect(find.text('The server could not answer.'), findsOneWidget);
   });
 
+  testWidgets('a shared screen shows in the panel and in the pill', (
+    tester,
+  ) async {
+    final container = ProviderContainer(
+      overrides: [
+        chatVoiceModeControllerProvider.overrideWith(
+          () => _TestVoiceModeController(
+            const ChatVoiceModeSnapshot(
+              phase: ChatVoiceModePhase.listening,
+              isSharingScreen: true,
+            ),
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(_buildActiveHarness(container));
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(ChatVoiceModeOverlay)),
+    )!;
+    expect(find.text(l10n.voiceCallSharingScreen), findsOneWidget);
+
+    (container.read(chatVoiceModeControllerProvider.notifier)
+            as _TestVoiceModeController)
+        .update(
+          const ChatVoiceModeSnapshot(
+            phase: ChatVoiceModePhase.listening,
+            isSharingScreen: true,
+            isCollapsed: true,
+          ),
+        );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.bySemanticsLabel(l10n.voiceCallStopScreenShare),
+      findsWidgets,
+    );
+  });
+
   testWidgets('reduced motion makes voice surface changes spatially static', (
     tester,
   ) async {

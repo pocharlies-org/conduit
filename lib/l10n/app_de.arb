@@ -3807,6 +3807,7 @@
   "voiceCallShareScreen": "Bildschirm teilen",
   "voiceCallStopScreenShare": "Bildschirmfreigabe beenden",
   "voiceCallScreenShareNeedsVision": "Dieses Modell kann keine Bilder sehen. Wähle ein Modell mit Bildverständnis, um deinen Bildschirm zu teilen.",
-  "voiceCallScreenShareDenied": "openChat darf deinen Bildschirm nicht teilen.",
-  "voiceCallScreenShareAwaitingUser": "Tippe auf „Übertragung starten“, um deinen Bildschirm zu teilen."
+  "voiceCallScreenShareDenied": "openChat darf deinen Bildschirm nicht teilen. Tippe erneut auf die Taste und erlaube es.",
+  "voiceCallScreenShareAwaitingUser": "Tippe auf „Übertragung starten“, um deinen Bildschirm zu teilen.",
+  "voiceCallSharingScreen": "Bildschirm wird geteilt"
 }

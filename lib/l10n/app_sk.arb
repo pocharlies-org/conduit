@@ -5407,6 +5407,7 @@
   "voiceCallShareScreen": "Zdieľať obrazovku",
   "voiceCallStopScreenShare": "Ukončiť zdieľanie obrazovky",
   "voiceCallScreenShareNeedsVision": "Tento model nevidí obrázky. Ak chcete zdieľať obrazovku, vyberte model s videním.",
-  "voiceCallScreenShareDenied": "openChat nemá povolenie zdieľať vašu obrazovku.",
-  "voiceCallScreenShareAwaitingUser": "Obrazovku zdieľate ťuknutím na Začať vysielanie."
+  "voiceCallScreenShareDenied": "openChat nemá povolenie zdieľať vašu obrazovku. Ťuknite na tlačidlo znova a povoľte to.",
+  "voiceCallScreenShareAwaitingUser": "Obrazovku zdieľate ťuknutím na Začať vysielanie.",
+  "voiceCallSharingScreen": "Zdieľate obrazovku"
 }

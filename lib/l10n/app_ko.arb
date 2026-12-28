@@ -3585,6 +3585,7 @@
   "voiceCallShareScreen": "화면 공유",
   "voiceCallStopScreenShare": "화면 공유 중지",
   "voiceCallScreenShareNeedsVision": "이 모델은 이미지를 볼 수 없습니다. 화면을 공유하려면 비전 모델을 선택하세요.",
-  "voiceCallScreenShareDenied": "openChat에 화면을 공유할 권한이 없습니다.",
-  "voiceCallScreenShareAwaitingUser": "화면을 공유하려면 ‘방송 시작’을 탭하세요."
+  "voiceCallScreenShareDenied": "openChat에 화면을 공유할 권한이 없습니다. 버튼을 다시 탭하고 허용하세요.",
+  "voiceCallScreenShareAwaitingUser": "화면을 공유하려면 ‘방송 시작’을 탭하세요.",
+  "voiceCallSharingScreen": "화면 공유 중"
 }

@@ -5158,6 +5158,7 @@
   "voiceCallShareScreen": "画面を共有",
   "voiceCallStopScreenShare": "画面の共有を停止",
   "voiceCallScreenShareNeedsVision": "このモデルは画像を認識できません。画面を共有するには画像対応のモデルを選んでください。",
-  "voiceCallScreenShareDenied": "openChatに画面を共有する権限がありません。",
-  "voiceCallScreenShareAwaitingUser": "画面を共有するには「ブロードキャストを開始」をタップしてください。"
+  "voiceCallScreenShareDenied": "openChatに画面を共有する権限がありません。もう一度ボタンをタップして許可してください。",
+  "voiceCallScreenShareAwaitingUser": "画面を共有するには「ブロードキャストを開始」をタップしてください。",
+  "voiceCallSharingScreen": "画面を共有中"
 }

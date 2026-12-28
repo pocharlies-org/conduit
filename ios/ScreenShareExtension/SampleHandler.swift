@@ -18,6 +18,10 @@ class SampleHandler: RPBroadcastSampleHandler {
 
   override func broadcastStarted(withSetupInfo setupInfo: [String: NSObject]?) {
     guard let appGroup else { return }
+    // A frame a killed extension left behind is not this broadcast's screen.
+    if let frameURL {
+      try? FileManager.default.removeItem(at: frameURL)
+    }
     ScreenShareSignal.observe(ScreenShareSignal.stop, group: appGroup, observer: self) {
       _, observer, _, _, _ in
       guard let observer else { return }

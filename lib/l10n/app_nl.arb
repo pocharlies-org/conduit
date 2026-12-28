@@ -3807,6 +3807,7 @@
   "voiceCallShareScreen": "Scherm delen",
   "voiceCallStopScreenShare": "Stoppen met scherm delen",
   "voiceCallScreenShareNeedsVision": "Dit model kan geen afbeeldingen zien. Kies een model met vision om je scherm te delen.",
-  "voiceCallScreenShareDenied": "openChat heeft geen toestemming om je scherm te delen.",
-  "voiceCallScreenShareAwaitingUser": "Tik op Start uitzending om je scherm te delen."
+  "voiceCallScreenShareDenied": "openChat heeft geen toestemming om je scherm te delen. Tik opnieuw op de knop en sta het toe.",
+  "voiceCallScreenShareAwaitingUser": "Tik op Start uitzending om je scherm te delen.",
+  "voiceCallSharingScreen": "Scherm wordt gedeeld"
 }

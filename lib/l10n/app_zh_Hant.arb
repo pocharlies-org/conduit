@@ -3807,6 +3807,7 @@
   "voiceCallShareScreen": "分享螢幕",
   "voiceCallStopScreenShare": "停止分享螢幕",
   "voiceCallScreenShareNeedsVision": "此模型無法辨識圖片。要分享螢幕，請選擇支援視覺的模型。",
-  "voiceCallScreenShareDenied": "openChat 沒有分享螢幕的權限。",
-  "voiceCallScreenShareAwaitingUser": "點一下「開始直播」以分享螢幕。"
+  "voiceCallScreenShareDenied": "openChat 沒有分享螢幕的權限。請再點一下按鈕並允許。",
+  "voiceCallScreenShareAwaitingUser": "點一下「開始直播」以分享螢幕。",
+  "voiceCallSharingScreen": "正在分享螢幕"
 }

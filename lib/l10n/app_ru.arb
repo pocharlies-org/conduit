@@ -3807,6 +3807,7 @@
   "voiceCallShareScreen": "Поделиться экраном",
   "voiceCallStopScreenShare": "Прекратить показ экрана",
   "voiceCallScreenShareNeedsVision": "Эта модель не видит изображения. Чтобы показать экран, выберите модель с поддержкой изображений.",
-  "voiceCallScreenShareDenied": "У openChat нет разрешения на показ экрана.",
-  "voiceCallScreenShareAwaitingUser": "Нажмите «Начать трансляцию», чтобы показать экран."
+  "voiceCallScreenShareDenied": "У openChat нет разрешения на показ экрана. Нажмите кнопку ещё раз и разрешите.",
+  "voiceCallScreenShareAwaitingUser": "Нажмите «Начать трансляцию», чтобы показать экран.",
+  "voiceCallSharingScreen": "Экран транслируется"
 }

@@ -8047,12 +8047,16 @@
   "@voiceCallScreenShareNeedsVision": {
     "description": "Toast when the screen cannot be shared because the chat model does not accept images."
   },
-  "voiceCallScreenShareDenied": "openChat doesn't have permission to share your screen.",
+  "voiceCallScreenShareDenied": "openChat doesn't have permission to share your screen. Tap the button again and allow it.",
   "@voiceCallScreenShareDenied": {
     "description": "Toast when the system did not allow the screen to be captured."
   },
   "voiceCallScreenShareAwaitingUser": "Tap Start Broadcast to share your screen.",
   "@voiceCallScreenShareAwaitingUser": {
     "description": "Toast shown while the iOS broadcast picker is open and the user has to start the broadcast."
+  },
+  "voiceCallSharingScreen": "Sharing screen",
+  "@voiceCallSharingScreen": {
+    "description": "Status in the voice call panel while the screen is being shared."
   }
 }
