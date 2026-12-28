@@ -3,7 +3,7 @@
 # correo-ios (Scripts/testflight.sh) a este repo Flutter: sin xcodegen ni project.yml — el equipo y el bundle id se leen del
 # project.pbxproj de Runner, su único sitio.
 #
-# Firma: todo manual y determinista. Los tres targets llevan CODE_SIGN_STYLE = Manual en el pbxproj con sus perfiles de tienda,
+# Firma: todo manual y determinista. Los cuatro targets llevan CODE_SIGN_STYLE = Manual en el pbxproj con sus perfiles de tienda,
 # que Scripts/perfil-tienda.py busca o crea por API e instala en el Mac (nunca crea certificados; la clave de ASC es rol App
 # Manager: puede crear perfiles, la de Developer no). Xcode no gestiona nada en la nube: con la clave de Developer fallaba con
 # "Authentication failed: bearer token" porque gestionar perfiles con App Groups exige crearlos y esa clave recibe 403.
@@ -19,7 +19,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 PBX=ios/Runner.xcodeproj/project.pbxproj
 TEAM="$(grep -m1 -o 'DEVELOPMENT_TEAM = [A-Z0-9]*' "$PBX" | awk '{print $3}')"
 # El primer PRODUCT_BUNDLE_IDENTIFIER del pbxproj es el de Debug (.debug): el de la tienda es el que no lleva sufijo.
-BUNDLE="$(grep -o 'PRODUCT_BUNDLE_IDENTIFIER = [A-Za-z0-9.]*' "$PBX" | awk '{print $3}' | grep -Ev '\.debug$|Widget|Share|RunnerTests' | head -1)"
+BUNDLE="$(grep -o 'PRODUCT_BUNDLE_IDENTIFIER = [A-Za-z0-9.]*' "$PBX" | awk '{print $3}' | grep -Ev '\.debug$|\.watch$|Widget|Share|RunnerTests' | head -1)"
 [[ -n "$TEAM" && -n "$BUNDLE" ]] || { echo "no encuentro DEVELOPMENT_TEAM o PRODUCT_BUNDLE_IDENTIFIER en $PBX" >&2; exit 1; }
 PERFIL="e-Dani Chat App Store (CI)"
 BUILD="build/ci"
@@ -40,13 +40,14 @@ keyfile() {
   grep -q "BEGIN" "$KEYFILE" || { echo "ASC_PRIVATE_KEY no es un .p8" >&2; exit 1; }
 }
 
-# Los tres targets se firman a mano (CODE_SIGN_STYLE = Manual en el project.pbxproj, rama SC-2732): la firma automática de Xcode
+# Los cuatro targets se firman a mano (CODE_SIGN_STYLE = Manual en el project.pbxproj, rama SC-2732): la firma automática de Xcode
 # necesita gestionar perfiles en la nube y la clave de ASC de CI no puede crearlos (403). El archive no habla con Apple: usa los
 # perfiles instalados por perfil-tienda.py. Las extensiones llevan el sufijo de su bundle id en el nombre del perfil.
 extensiones() {  # "bundle|nombre" por línea, Runner primero
   echo "$BUNDLE|$PERFIL"
   echo "$BUNDLE.ConduitWidget|${PERFIL/ App Store/ Widget App Store}"
   echo "$BUNDLE.ShareExtension|${PERFIL/ App Store/ Share App Store}"
+  echo "$BUNDLE.watch|${PERFIL/ App Store/ Watch App Store}"
 }
 
 # Sin sesión con ventana (runner/ssh), una keychain bloqueada hace saltar errSecInternalComponent sin dónde pulsar «Always
@@ -95,11 +96,11 @@ archivar() {
 exportar() {
   local options subir="" salida="" par
   options="$(mktemp)"
-  # Un plist de exportación con los TRES perfiles: la App Store exige el perfil de cada target del archive.
+  # Un plist de exportación con los CUATRO perfiles: la App Store exige el perfil de cada target del archive.
   while IFS='|' read -r bun nom; do
     python3 Scripts/perfil-tienda.py --bundle "$bun" --equipo "$TEAM" --nombre "$nom" --destino "$1" > "$options.$bun"
   done < <(extensiones)
-  python3 - "$options" "$1" "$TEAM" "$options.$BUNDLE" "$options.$BUNDLE.ConduitWidget" "$options.$BUNDLE.ShareExtension" <<'PY'
+  python3 - "$options" "$1" "$TEAM" "$options.$BUNDLE" "$options.$BUNDLE.ConduitWidget" "$options.$BUNDLE.ShareExtension" "$options.$BUNDLE.watch" <<'PY'
 import plistlib, sys
 salida, destino, equipo = sys.argv[1:4]
 base = [plistlib.load(open(r, 'rb')) for r in sys.argv[4:]]
@@ -110,7 +111,7 @@ plistlib.dump({"method": "app-store-connect", "destination": destino, "teamID": 
                "signingCertificate": base[0]["signingCertificate"], "provisioningProfiles": perfiles,
                "manageAppVersionAndBuildNumber": False}, open(salida, 'wb'))
 PY
-  rm -f "$options.$BUNDLE" "$options.$BUNDLE.ConduitWidget" "$options.$BUNDLE.ShareExtension"
+  rm -f "$options.$BUNDLE" "$options.$BUNDLE.ConduitWidget" "$options.$BUNDLE.ShareExtension" "$options.$BUNDLE.watch"
   [[ "$1" == export ]] && salida="$BUILD/export"
   [[ "$1" == upload ]] && subir=1
   xcodebuild -exportArchive -archivePath "$ARCHIVE" -exportOptionsPlist "$options" ${salida:+-exportPath "$salida"} \
@@ -135,7 +136,7 @@ publicar() {
     [[ "$dupes" == "0" ]] || { say "la build $N ya está en ASC: nada que subir"; return 0; }
   fi
   llavero
-  # Los perfiles de los 3 targets, instalados ANTES del archive: la firma manual del archive los necesita en el Mac.
+  # Los perfiles de los 4 targets, instalados ANTES del archive: la firma manual del archive los necesita en el Mac.
   # exportar los vuelve a pedir y perfil-tienda.py los reutiliza (idempotente).
   while IFS='|' read -r bun nom; do
     python3 Scripts/perfil-tienda.py --bundle "$bun" --equipo "$TEAM" --nombre "$nom" --destino export >/dev/null

@@ -46,6 +46,8 @@
 		F1L10N012EE5500000000001 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = F1L10N002EE5500000000001 /* InfoPlist.strings */; };
 		F1L10N022EE5500000000001 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = F1L10N003EE5500000000001 /* Localizable.strings */; };
 		F5C6B3C410DE632B01B4234F /* RealtimeAudioBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39A7D52A9D5DD70C376EABF2 /* RealtimeAudioBridge.swift */; };
+		DA7C2615000000000000000B /* ConduitWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = DA7C26150000000000000003 /* ConduitWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		DA7C2615000000000000000D /* WatchLinkBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA7C2615000000000000000C /* WatchLinkBridge.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -70,6 +72,13 @@
 			remoteGlobalIDString = F1DBCF122E601A39004C2540;
 			remoteInfo = ShareExtension;
 		};
+		DA7C26150000000000000008 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97C146E61CF9000F007C117D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = DA7C26150000000000000001;
+			remoteInfo = ConduitWatch;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -93,6 +102,17 @@
 				F15AFED12EE5499E00A1FABB /* ConduitWidgetExtension.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DA7C2615000000000000000A /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				DA7C2615000000000000000B /* ConduitWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXCopyFilesBuildPhase section */
@@ -179,6 +199,8 @@
 		F1L10N202EE550000000000A /* zh-Hant */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hant"; path = "zh-Hant.lproj/Localizable.strings"; sourceTree = "<group>"; };
 		F1L10N202EE550000000000B /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ja; path = ja.lproj/Localizable.strings; sourceTree = "<group>"; };
 		F1L10N202EE550000000000C /* pl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = pl; path = pl.lproj/Localizable.strings; sourceTree = "<group>"; };
+		DA7C26150000000000000003 /* ConduitWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ConduitWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		DA7C2615000000000000000C /* WatchLinkBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchLinkBridge.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -227,6 +249,15 @@
 			path = ShareExtension;
 			sourceTree = "<group>";
 		};
+		DA7C26150000000000000002 /* ConduitWatch */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
+			path = ConduitWatch;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -257,6 +288,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		F1DBCF102E601A39004C2540 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DA7C26150000000000000005 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -318,6 +356,7 @@
 				97C146F01CF9000F007C117D /* Runner */,
 				F1DBCF142E601A39004C2540 /* ShareExtension */,
 				F15AFEC72EE5499D00A1FABB /* ConduitWidget */,
+				DA7C26150000000000000002 /* ConduitWatch */,
 				D2A0B3012F5E4D6C7B8A9012 /* ConduitWidget.xcconfig */,
 				D2A0B3022F5E4D6C7B8A9012 /* ShareExtension.debug.xcconfig */,
 				D2A0B3032F5E4D6C7B8A9012 /* ShareExtension.release.xcconfig */,
@@ -336,6 +375,7 @@
 				331C8081294A63A400263BE5 /* RunnerTests.xctest */,
 				F1DBCF132E601A39004C2540 /* ShareExtension.appex */,
 				F15AFEC22EE5499D00A1FABB /* ConduitWidgetExtension.appex */,
+				DA7C26150000000000000003 /* ConduitWatch.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -365,6 +405,7 @@
 				39A7D52A9D5DD70C376EABF2 /* RealtimeAudioBridge.swift */,
 				C07B0ACB6D900F7182D98598 /* BackgroundStreamingHandler.swift */,
 				C076D53F677D9AB9577FCB47 /* ShareImportBridge.swift */,
+				DA7C2615000000000000000C /* WatchLinkBridge.swift */,
 				D2A0B2132F5E4D6C7B8A9012 /* ConduitPlatformApis.g.swift */,
 				D2A0B1C32F5E4D6C7B8A9012 /* NativePasteBridge.swift */,
 				D2A0B1D32F5E4D6C7B8A9012 /* NativeKeyboardAttachmentBridge.swift */,
@@ -413,6 +454,7 @@
 				97C146EC1CF9000F007C117D /* Resources */,
 				9705A1C41CF9048500538489 /* Embed Frameworks */,
 				F1DBCF1E2E601A39004C2540 /* Embed Foundation Extensions */,
+				DA7C2615000000000000000A /* Embed Watch Content */,
 				9740EEB61CF901F6004384FC /* Run Script */,
 				3B06AD1E1E4923F5004D2608 /* Thin Binary */,
 			);
@@ -421,6 +463,7 @@
 			dependencies = (
 				F1DBCF1C2E601A39004C2540 /* PBXTargetDependency */,
 				F15AFED02EE5499E00A1FABB /* PBXTargetDependency */,
+				DA7C26150000000000000009 /* PBXTargetDependency */,
 			);
 			name = Runner;
 			packageProductDependencies = (
@@ -470,6 +513,26 @@
 			productReference = F1DBCF132E601A39004C2540 /* ShareExtension.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		DA7C26150000000000000001 /* ConduitWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = DA7C26150000000000000007 /* Build configuration list for PBXNativeTarget "ConduitWatch" */;
+			buildPhases = (
+				DA7C26150000000000000004 /* Sources */,
+				DA7C26150000000000000005 /* Frameworks */,
+				DA7C26150000000000000006 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				DA7C26150000000000000002 /* ConduitWatch */,
+			);
+			name = ConduitWatch;
+			productName = ConduitWatch;
+			productReference = DA7C26150000000000000003 /* ConduitWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -490,6 +553,9 @@
 						LastSwiftMigration = 1100;
 					};
 					F15AFEC12EE5499D00A1FABB = {
+						CreatedOnToolsVersion = 26.1.1;
+					};
+					DA7C26150000000000000001 = {
 						CreatedOnToolsVersion = 26.1.1;
 					};
 					F1DBCF122E601A39004C2540 = {
@@ -528,6 +594,7 @@
 				331C8080294A63A400263BE5 /* RunnerTests */,
 				F1DBCF122E601A39004C2540 /* ShareExtension */,
 				F15AFEC12EE5499D00A1FABB /* ConduitWidgetExtension */,
+				DA7C26150000000000000001 /* ConduitWatch */,
 			);
 		};
 /* End PBXProject section */
@@ -560,6 +627,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		F1DBCF112E601A39004C2540 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DA7C26150000000000000006 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -683,6 +757,7 @@
 				F5C6B3C410DE632B01B4234F /* RealtimeAudioBridge.swift in Sources */,
 				C0778A160B9E0F6B3D0E5C00 /* BackgroundStreamingHandler.swift in Sources */,
 				C07E03850D838F4CC4E73700 /* ShareImportBridge.swift in Sources */,
+				DA7C2615000000000000000D /* WatchLinkBridge.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -696,6 +771,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		F1DBCF0F2E601A39004C2540 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DA7C26150000000000000004 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -719,6 +801,11 @@
 			isa = PBXTargetDependency;
 			target = F1DBCF122E601A39004C2540 /* ShareExtension */;
 			targetProxy = F1DBCF1B2E601A39004C2540 /* PBXContainerItemProxy */;
+		};
+		DA7C26150000000000000009 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = DA7C26150000000000000001 /* ConduitWatch */;
+			targetProxy = DA7C26150000000000000008 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -1394,6 +1481,85 @@
 			};
 			name = Profile;
 		};
+		DA7C26150000000000000014 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = D2A0B3012F5E4D6C7B8A9012 /* ConduitWidget.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_TEAM = Q3AVWT9CS8;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = openChat;
+				INFOPLIST_KEY_WKApplication = YES;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.morenoibanez.chat.debug;
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.morenoibanez.chat.debug.watch;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchsimulator watchos";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		DA7C26150000000000000015 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = D2A0B3012F5E4D6C7B8A9012 /* ConduitWidget.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "Apple Distribution";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_TEAM = Q3AVWT9CS8;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = openChat;
+				INFOPLIST_KEY_WKApplication = YES;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.morenoibanez.chat;
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.morenoibanez.chat.watch;
+				PROVISIONING_PROFILE_SPECIFIER = "e-Dani Chat Watch App Store (CI)";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchsimulator watchos";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
+		DA7C26150000000000000016 /* Profile */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = D2A0B3012F5E4D6C7B8A9012 /* ConduitWidget.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "Apple Distribution";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_TEAM = Q3AVWT9CS8;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = openChat;
+				INFOPLIST_KEY_WKApplication = YES;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.morenoibanez.chat;
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.morenoibanez.chat.watch;
+				PROVISIONING_PROFILE_SPECIFIER = "e-Dani Chat Watch App Store (CI)";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchsimulator watchos";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Profile;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -1443,6 +1609,16 @@
 				F1DBCF1F2E601A39004C2540 /* Debug */,
 				F1DBCF202E601A39004C2540 /* Release */,
 				F1DBCF212E601A39004C2540 /* Profile */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		DA7C26150000000000000007 /* Build configuration list for PBXNativeTarget "ConduitWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DA7C26150000000000000014 /* Debug */,
+				DA7C26150000000000000015 /* Release */,
+				DA7C26150000000000000016 /* Profile */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

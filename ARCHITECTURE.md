@@ -2,7 +2,7 @@
 
 ## Producto y clientes
 Chat de la casa sobre Open WebUI (chat.e-dani.com). Clientes: web Open WebUI (Svelte, `dgx-infra/k8s/apps/chat`),
-este repo (Flutter, iOS/iPad y Android; bundle `com.morenoibanez.chat`), `openwebui-ios` (SwiftUI, sin uso).
+este repo (Flutter, iOS/iPad y Android; bundle `com.morenoibanez.chat`; Apple Watch en SwiftUI, watchOS 10), `openwebui-ios` (SwiftUI, sin uso).
 Base compartida: API del servidor (`/api/v1/*`, `tool_server.connections`). Se comparte el criterio, no el código.
 
 ## Dependencias
@@ -41,6 +41,11 @@ Riverpod 3.4 con codegen, go_router 18, dio 5, drift, freezed, pigeon (`pigeons/
 - Adjuntos de nota: son enlaces `[nombre](/api/v1/files/{id}/content)` dentro de `content.md`, no `data.files` (0.14 lo
   rechaza). `Note.attachments` une esos enlaces con los `files` que aún guarde un servidor anterior; adjuntar y quitar
   reescriben el texto, también el que el editor tiene abierto (`note_attachment_links.dart`, DGX-2626).
+
+- Apple Watch (`ios/ConduitWatch`, SwiftUI, sin Flutter; DGX-2615): el iPhone le pasa por
+  `updateApplicationContext` solo URL, cuenta, JWT de acceso y modelo (`watchLinkContext` en `conduit_core`,
+  `ios/Runner/WatchLinkBridge.swift`). Ni refresh token ni API key; con cabeceras propias, mTLS, certificado
+  autofirmado o `http` no viaja credencial. Ampliar lo que viaja pide dictamen de security.
 
 ## Cómo se construye
 Lógica sin UI en `conduit_core` (Riverpod sin Flutter); UI en `lib/features/<área>`; textos en todos los `lib/l10n/app_*.arb`.

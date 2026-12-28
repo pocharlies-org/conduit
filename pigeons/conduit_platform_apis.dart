@@ -931,3 +931,8 @@ abstract class NativeSheetFlutterApi {
   );
   void commitEditProfile(PlatformNativeEditProfileCommittedEvent event);
 }
+
+@HostApi()
+abstract class WatchLinkHostApi {
+  void publish(Map<String, String> context);
+}

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:developer' as developer;
+import 'dart:io' show Platform;
 
 import 'package:conduit_core/conduit_core.dart';
 import 'package:conduit/shared/widgets/platform_ui/platform_ui.dart';
@@ -45,6 +46,8 @@ import 'platform/flutter_database_opener.dart';
 import 'platform/geolocator_location_port.dart';
 import 'platform/go_router_navigator.dart';
 import 'platform/wakelock_plus_port.dart';
+import 'platform/flutter_watch_link.dart';
+import 'package:conduit_core/providers/watch_link_providers.dart';
 
 import 'package:conduit_core/providers/app_providers.dart';
 
@@ -449,6 +452,8 @@ void main() {
           voiceModeSpeechProvider.overrideWith(
             (ref) => ref.watch(textToSpeechServiceProvider),
           ),
+          if (Platform.isIOS)
+            watchLinkPortProvider.overrideWithValue(FlutterWatchLink()),
           voiceCallKitProvider.overrideWith(
             (ref) => ref.watch(callKitServiceProvider),
           ),
