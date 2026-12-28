@@ -35,6 +35,9 @@ Riverpod 3.4 con codegen, go_router 18, dio 5, drift, freezed, pigeon (`pigeons/
   pasan por `noteUpdateBody`, y las altas que reenvían `data` guardada, por `noteCreateData`
   (`conduit_core/lib/models/note.dart`); una nota de varias páginas es de solo lectura en la app y se edita en la web
   (DGX-2613).
+- Adjuntos de nota: son enlaces `[nombre](/api/v1/files/{id}/content)` dentro de `content.md`, no `data.files` (0.14 lo
+  rechaza). `Note.attachments` une esos enlaces con los `files` que aún guarde un servidor anterior; adjuntar y quitar
+  reescriben el texto, también el que el editor tiene abierto (`note_attachment_links.dart`, DGX-2626).
 
 ## Cómo se construye
 Lógica sin UI en `conduit_core` (Riverpod sin Flutter); UI en `lib/features/<área>`; textos en todos los `lib/l10n/app_*.arb`.
