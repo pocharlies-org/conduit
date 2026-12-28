@@ -87,8 +87,9 @@ dart run tool/run_test_shards.dart
 `flutter analyze` and the test suite are the local gates before handing work
 off. `tool/run_test_shards.dart` runs every test file through a few combined
 entrypoints, which is much faster than plain `flutter test`; use
-`flutter test <file>` for a single file. CI (`.github/workflows/ci.yml`) runs
-the analyzer and this test runner on pushes to `main` and on pull requests.
+`flutter test <file>` for a single file. CI (`.github/workflows/ci.yml`) is
+skipped in this fork, so run both yourself; nothing runs them on your pull
+request.
 
 Tests use `flutter_test` with `package:checks` for assertions and `mocktail` for
 mocks. Lints come from `flutter_lints` plus `riverpod_lint`.
