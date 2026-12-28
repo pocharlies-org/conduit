@@ -25,6 +25,9 @@ Riverpod 3.4 con codegen, go_router 18, dio 5, drift, freezed, pigeon (`pigeons/
   La web lleva su propia sesión: la app no le entrega el token nativo (DGX-2624). En chat.e-dani.com entra por la
   SSO del borde (oauth2-proxy-chat + trusted-header), que el WebView conserva; el login PKCE de la app usa el
   navegador del sistema y no la comparte, así que la web pide login la primera vez.
+  Todo cambio o cierre de cuenta (`_enterAccountBoundary`) purga cookies y datos del WebView, y la web no carga hasta que
+  esa purga termina bien (DGX-2627). Una página abierta desde la barra lateral la cierra antes
+  (`closeSidebarDrawerIfOverlay`), o queda por debajo.
 - Notas: desde Open WebUI 0.14 el servidor guarda `data.pages` y rechaza un guardado que las incluya. Las actualizaciones
   pasan por `noteUpdateBody`, y las altas que reenvían `data` guardada, por `noteCreateData`
   (`conduit_core/lib/models/note.dart`); una nota de varias páginas es de solo lectura en la app y se edita en la web
