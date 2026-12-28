@@ -20,12 +20,19 @@ enum NoteWriteAccess {
 /// It is not a missing note: the row still exists and its draft is kept, so
 /// callers must not treat it as a deletion or retry it as another account.
 class NoteWriteDeniedException implements Exception {
-  const NoteWriteDeniedException(this.noteId, {this.unverified = false});
+  const NoteWriteDeniedException(
+    this.noteId, {
+    this.unverified = false,
+    this.pageCount = 1,
+  });
 
   final String noteId;
 
   /// True when access was never confirmed, as opposed to refused.
   final bool unverified;
+
+  /// More than one when the text was refused because the note gained pages.
+  final int pageCount;
 
   @override
   String toString() => 'NoteWriteDeniedException($noteId)';

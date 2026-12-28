@@ -3801,5 +3801,7 @@
   "ssoPlatformNotSupported": "SSO-аутентификация не поддерживается на этой платформе. Пожалуйста, используйте учётные данные или LDAP-аутентификацию.",
   "useHttpOrHttpsOnly": "Используйте только http:// или https://.",
   "accountsAddressChangeStopsReply": "Изменение используемого адреса остановит его.",
-  "accountsAddressChangeAnyway": "Всё равно изменить"
+  "accountsAddressChangeAnyway": "Всё равно изменить",
+  "noteMultiPageNotice": "В этой заметке несколько страниц. Редактируйте её в веб-версии.",
+  "noteEditOnWeb": "Редактировать в вебе"
 }

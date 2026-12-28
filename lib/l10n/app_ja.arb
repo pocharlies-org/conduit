@@ -5152,5 +5152,7 @@
     "description": "Note instructing the user to include protocol in URL."
   },
   "accountsAddressChangeStopsReply": "使用中のアドレスを変更すると停止します。",
-  "accountsAddressChangeAnyway": "それでも変更する"
+  "accountsAddressChangeAnyway": "それでも変更する",
+  "noteMultiPageNotice": "このノートには複数のページがあります。ウェブで編集してください。",
+  "noteEditOnWeb": "ウェブで編集"
 }
