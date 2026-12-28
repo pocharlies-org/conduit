@@ -1525,6 +1525,10 @@ class AuthStateManager extends _$AuthStateManager {
     _cacheManager.clearAuthCache();
     _publishTokenlessAuthRejection(status: AuthStatus.loading, isLoading: true);
     _accountStorageIsolation.beginAccountSwitch();
+    // The embedded web keeps its own session (identity provider included),
+    // which belongs to the account being left. Not awaited: the jar queues
+    // the purge at once, and the next web surface waits for it.
+    unawaited(ref.read(cookieJarProvider).clearAll());
     return attemptRevision;
   }
 

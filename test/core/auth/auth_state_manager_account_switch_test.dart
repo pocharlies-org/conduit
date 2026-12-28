@@ -11,6 +11,7 @@ import 'package:conduit_core/models/user.dart';
 import 'package:conduit_core/persistence/persistence_keys.dart';
 import 'package:conduit_core/persistence/preferences_store.dart';
 import 'package:conduit_core/providers/app_providers.dart';
+import 'package:conduit_core/providers/host_ports.dart';
 import 'package:conduit_core/services/api_service.dart';
 import 'package:conduit_core/services/optimized_storage_service.dart';
 import 'package:conduit_core/services/worker_manager.dart';
@@ -64,6 +65,7 @@ void main() {
   test('auth is tokenless before the active account moves', () async {
     final storage = _Storage();
     final isolation = _RecordingIsolation();
+    final cookieJar = _CookieJar();
     var storedToken = _tokenA;
     var cachedUser = _userA;
     when(() => storage.getAuthTokenStrict())
@@ -86,6 +88,7 @@ void main() {
       overrides: [
         optimizedStorageServiceProvider.overrideWithValue(storage),
         apiServiceProvider.overrideWithValue(null),
+        cookieJarProvider.overrideWithValue(cookieJar),
         activeServerProvider.overrideWith((ref) async => null),
         openWebUiAccountStorageIsolationProvider.overrideWith(() => isolation),
       ],
@@ -99,6 +102,7 @@ void main() {
     String? mirroredTokenAtSwitch = 'not-observed';
     String? authTokenAtSwitch = 'not-observed';
     var barrierToldBeforeSwitch = false;
+    var webPurgedBeforeSwitch = false;
     when(
       () => storage.switchActiveServer(
         fromServerId: 'account-a',
@@ -112,6 +116,7 @@ void main() {
           ?.value
           .token;
       barrierToldBeforeSwitch = isolation.switches == 1;
+      webPurgedBeforeSwitch = cookieJar.cleared == 1;
       storedToken = _tokenB;
       cachedUser = _userB;
       await PreferencesStore.put(PreferenceKeys.activeServerId, 'account-b');
@@ -125,6 +130,7 @@ void main() {
     check(mirroredTokenAtSwitch).isNull();
     check(authTokenAtSwitch).isNull();
     check(barrierToldBeforeSwitch).isTrue();
+    check(webPurgedBeforeSwitch).isTrue();
     check(signedIn).isTrue();
     final after = container.read(authStateManagerProvider).requireValue;
     check(after.token).equals(_tokenB);
@@ -488,6 +494,7 @@ void main() {
     final storage = _Storage();
     final isolation = _RecordingIsolation()
       ..purgeError = StateError('Database locked');
+    final cookieJar = _CookieJar();
     when(() => storage.getAuthTokenStrict()).thenAnswer((_) async => _tokenA);
     when(() => storage.getLocalUserWithAvatar())
         .thenAnswer((_) async => _userA);
@@ -516,6 +523,7 @@ void main() {
       overrides: [
         optimizedStorageServiceProvider.overrideWithValue(storage),
         apiServiceProvider.overrideWithValue(null),
+        cookieJarProvider.overrideWithValue(cookieJar),
         activeServerProvider.overrideWith((ref) async => null),
         openWebUiAccountStorageIsolationProvider.overrideWith(() => isolation),
       ],
@@ -529,6 +537,7 @@ void main() {
         .signOutAccount('account-a', thenActivate: 'account-b');
 
     check(signedIn).isFalse();
+    check(cookieJar.cleared).equals(1);
     check(isolation.purged).deepEquals(['account-a']);
   });
 
@@ -1415,6 +1424,17 @@ Future<AuthState> _settledAuth(ProviderContainer container) async {
 }
 
 final class _Storage extends Mock implements OptimizedStorageService {}
+
+/// The browser surface the embedded web keeps its session in.
+final class _CookieJar extends NullCookieJarPort {
+  int cleared = 0;
+
+  @override
+  Future<bool> clearAll() async {
+    cleared++;
+    return true;
+  }
+}
 
 final class _RecordingIsolation extends OpenWebUiAccountStorageIsolation {
   int switches = 0;

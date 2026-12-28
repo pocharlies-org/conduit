@@ -1,4 +1,5 @@
 import 'package:conduit_core/providers/app_providers.dart';
+import 'package:conduit_core/providers/host_ports.dart';
 import 'package:conduit/l10n/app_localizations.dart';
 import 'package:conduit/platform/webview_cookie_helper.dart';
 import 'package:conduit/shared/widgets/conduit_components.dart';
@@ -88,21 +89,41 @@ class _WebShellPageState extends ConsumerState<WebShellPage> {
   }
 }
 
-class _WebShellWebView extends StatefulWidget {
+class _WebShellWebView extends ConsumerStatefulWidget {
   const _WebShellWebView({required this.baseUrl, this.noteId});
 
   final String baseUrl;
   final String? noteId;
 
   @override
-  State<_WebShellWebView> createState() => _WebShellWebViewState();
+  ConsumerState<_WebShellWebView> createState() => _WebShellWebViewState();
 }
 
-class _WebShellWebViewState extends State<_WebShellWebView> {
+class _WebShellWebViewState extends ConsumerState<_WebShellWebView> {
   String? _signInHost;
 
+  /// The page must not load while the session of an account left behind is
+  /// still being purged, or after that purge failed.
+  late final Future<bool> _cleared = ref
+      .read(cookieJarProvider)
+      .completePendingClear();
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => FutureBuilder<bool>(
+    future: _cleared,
+    builder: (context, snapshot) => switch (snapshot.data) {
+      null => const SizedBox.shrink(),
+      false => ConduitEmptyState(
+        icon: CupertinoIcons.globe,
+        title: AppLocalizations.of(context)!.errorMessage,
+        message: '',
+        isCompact: true,
+      ),
+      true => _webView(),
+    },
+  );
+
+  Widget _webView() {
     return InAppWebView(
       initialUrlRequest: URLRequest(
         url: WebUri(webShellStartUrl(widget.baseUrl, widget.noteId)),

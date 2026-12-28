@@ -1,5 +1,6 @@
 import 'package:checks/checks.dart';
 import 'package:conduit_core/providers/app_providers.dart';
+import 'package:conduit_core/providers/host_ports.dart';
 import 'package:conduit_core/services/api_service.dart';
 import 'package:conduit/features/web_shell/views/web_shell_page.dart';
 import 'package:conduit/l10n/app_localizations.dart';
@@ -29,6 +30,11 @@ class _WebViewPlatform extends InAppWebViewPlatform {
     this.params = params;
     return _WebView(params);
   }
+}
+
+class _FailedPurge extends NullCookieJarPort {
+  @override
+  Future<bool> completePendingClear() async => false;
 }
 
 class _WebView extends PlatformInAppWebViewWidget {
@@ -116,6 +122,34 @@ void main() {
         null,
       ),
     ).isNull();
+  });
+
+  testWidgets('the page stays closed while another session is not purged', (
+    tester,
+  ) async {
+    final platform = _WebViewPlatform();
+    InAppWebViewPlatform.instance = platform;
+    debugIsWebViewSupportedOverride = true;
+    addTearDown(() => debugIsWebViewSupportedOverride = null);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          apiServiceProvider.overrideWith((ref) => _Api()),
+          cookieJarProvider.overrideWithValue(_FailedPurge()),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light(TweakcnThemes.t3Chat),
+          localizationsDelegates: conduitLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const WebShellPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    check(platform.params).isNull();
+    expect(find.text('Something went wrong. Please try again.'), findsOneWidget);
   });
 
   testWidgets('without a server the shell says so instead of a blank page', (
