@@ -27,7 +27,7 @@ import 'package:conduit_core/sync/chat_locks.dart';
 import 'package:conduit_core/sync/sync_engine.dart';
 import 'package:conduit_core/utils/debug_logger.dart';
 
-/// What the editor tells the user about a recording, for it to word.
+/// What the editor tells the user about an attachment, for it to word.
 enum NoteAudioNotice {
   /// The upload finished and the recording is attached to the note.
   recordingSaved,
@@ -108,7 +108,7 @@ class NoteAttachmentsController {
   List<PendingNoteAudioUpload> get pending =>
       List<PendingNoteAudioUpload>.unmodifiable(_pending);
 
-  /// Whether the upload queue is being drained.
+  /// Whether the upload queue is being drained or a picked file is uploading.
   bool get isUploading => _isUploading || _activeFileCancelToken != null;
 
   /// Whether [id] is uploading, attaching or being removed right now.
@@ -626,7 +626,7 @@ class NoteAttachmentsController {
     required Map<String, dynamic> attachment,
     required bool Function() canCommit,
   }) async {
-    // The account the recording was attached under, taken before the first
+    // The account the attachment was made under, taken before the first
     // await; `canCommit` below fences the epoch it belongs to.
     final String? accountId = _container.read(currentUserProvider2)?.id;
     final String resolvedId = await db.notesDao.resolveNoteRemapTarget(id);

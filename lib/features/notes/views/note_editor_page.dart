@@ -2257,7 +2257,6 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
     return buildNoteEditorFleatherTheme(context);
   }
 
-  /// Play an audio file attachment.
   /// Plays a recording; opens any other file as the chat does.
   Future<void> _openAttachment(Map<String, dynamic> file) async {
     final name = file['name']?.toString() ?? '';
@@ -2292,6 +2291,7 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
     }
   }
 
+  /// Play an audio file attachment.
   Future<void> _playAudioFile(Map<String, dynamic> file) async {
     final localPath = file['_localPath']?.toString();
     if (localPath != null && localPath.isNotEmpty) {

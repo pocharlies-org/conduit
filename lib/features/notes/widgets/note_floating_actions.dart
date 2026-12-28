@@ -10,7 +10,7 @@ import '../../../shared/utils/adaptive_glass.dart';
 
 enum _NoteEnhancementAction { enhance, title }
 
-/// Platform-adaptive voice and AI actions for the note editor.
+/// Platform-adaptive voice, file and AI actions for the note editor.
 class NoteFloatingActions extends StatelessWidget {
   const NoteFloatingActions({
     super.key,
