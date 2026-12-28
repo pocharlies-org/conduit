@@ -468,11 +468,23 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
         note.data.pageCount == 1 && _contentMarkdown != _savedMarkdown;
     setState(() {
       _note = note;
+      final selection = _contentController?.selection;
       _installContentDocument(
         documentFromMarkdown(
           keepDraft ? edit(_contentMarkdown) : note.markdownContent,
         ),
       );
+      // The new controller starts at 0: keep the cursor where the user was.
+      final controller = _contentController!;
+      if (selection != null) {
+        final end = controller.document.length - 1;
+        controller.updateSelection(
+          selection.copyWith(
+            baseOffset: selection.baseOffset.clamp(0, end),
+            extentOffset: selection.extentOffset.clamp(0, end),
+          ),
+        );
+      }
       if (!keepDraft) _savedMarkdown = _contentMarkdown;
       _updateWordCount();
     });
@@ -483,6 +495,11 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
     final picked = await FilePicker.pickFile();
     final filePath = picked?.path;
     if (picked == null || filePath == null || !mounted || _readOnly) return;
+    // The picker is a long await: never upload into another account.
+    if (!_isOpenSessionCurrent) {
+      _showError(AppLocalizations.of(context)!.noteSessionChangedNotice);
+      return;
+    }
     await _attachments.attachFile(File(filePath), picked.name);
   }
 
@@ -2302,15 +2319,10 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
         fileName: name,
       );
       if (!mounted) return;
-      final presented = await NativeImageViewerBridge.instance.present(
-        files: [NativeImageFile(path: downloaded.path, title: name)],
-        initialIndex: 0,
+      await NativeImageViewerBridge.instance.presentOrShare(
+        downloaded.path,
+        title: name,
       );
-      if (!presented) {
-        await SharePlus.instance.share(
-          ShareParams(files: [XFile(downloaded.path, name: name)]),
-        );
-      }
     } catch (error) {
       DebugLogger.warning(
         'note-file-open-failed',

@@ -553,7 +553,12 @@ class NoteAttachmentsController {
       db: db,
       title: _resolvedTitle(),
       authEpoch: authEpoch,
-      data: db != null ? const <String, dynamic>{} : patch(note.data.toJson()),
+      data: db != null
+          ? const <String, dynamic>{}
+          : patch(<String, dynamic>{
+              'content': <String, dynamic>{'md': note.markdownContent},
+              'files': note.data.files,
+            }),
       dataFrom: db != null ? patch : null,
       isStillOpen: () => !_disposed,
     );

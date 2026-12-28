@@ -72,6 +72,29 @@ class _UploadApi extends ApiService {
   var nextId = 1;
   List<FileInfo> existingFiles = const <FileInfo>[];
 
+  final updated = <Map<String, dynamic>>[];
+
+  @override
+  Future<Map<String, dynamic>> updateNoteForSession(
+    String id, {
+    String? title,
+    Map<String, dynamic>? data,
+    Map<String, dynamic>? meta,
+    Map<String, dynamic>? accessControl,
+    ApiAuthSnapshot? authSnapshot,
+    CancelToken? cancelToken,
+  }) async {
+    updated.add(data!);
+    return {
+      'id': id,
+      'user_id': 'user-1',
+      'title': title,
+      'data': data,
+      'created_at': 1,
+      'updated_at': 2,
+    };
+  }
+
   @override
   Future<String> uploadFile(
     String filePath,
@@ -459,6 +482,40 @@ void main() {
       check(openNote.markdownContent).equals('$text\n');
       check(openNote.attachments).isEmpty();
       check((await pushedData()).containsKey('files')).isFalse();
+    });
+
+    test('removing without a local database sends the text', () async {
+      await storePaged(['text\n\n[a.pdf](/api/v1/files/f-1/content)']);
+      final noDb = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWith((ref) => null),
+          apiServiceProvider.overrideWithValue(api),
+          isAuthenticatedProvider2.overrideWithValue(true),
+          openWebUiAuthSessionEpochProvider.overrideWith(
+            (ref) => ref.watch(_testEpochProvider),
+          ),
+          currentUserProvider2.overrideWithValue(_user),
+          connectivityStatusProvider.overrideWith(_OnlineConnectivity.new),
+          syncEngineProvider.overrideWith(_NoDrainSyncEngine.new),
+        ],
+      );
+      addTearDown(noDb.dispose);
+      final other = NoteAttachmentsController(
+        container: noDb,
+        store: store,
+        noteId: 'note-1',
+        currentNote: () => openNote,
+        resolvedTitle: () => openNote.title,
+        onNoteUpdated: (updated, _) => openNote = updated,
+        onChanged: () {},
+        onNotice: notices.add,
+      );
+      addTearDown(other.dispose);
+
+      await other.removeAttachedFile('f-1');
+
+      check(((api.updated.single['content']) as Map)['md'])
+          .equals('text\n');
     });
 
     test('a failed upload is reported and leaves the note alone', () async {
