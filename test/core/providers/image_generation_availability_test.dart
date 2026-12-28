@@ -1,3 +1,4 @@
+import 'package:conduit_core/models/model.dart';
 import 'package:conduit_core/providers/app_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,6 +21,28 @@ ProviderContainer _container(AsyncValue<Map<String, dynamic>> permissions) {
 
 void main() {
   group('imageGenerationAvailableProvider', () {
+    test('a model that turns image generation off hides it', () {
+      final container = ProviderContainer(
+        overrides: [
+          userPermissionsProvider.overrideWith(
+            (ref) => <String, dynamic>{
+              'features': {'image_generation': true},
+            },
+          ),
+          selectedModelProvider.overrideWithValue(
+            const Model(
+              id: 'm',
+              name: 'M',
+              capabilities: {'image_generation': false},
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      expect(container.read(imageGenerationAvailableProvider), isFalse);
+    });
+
     // ── Explicit bool ──────────────────────────────────────────────
 
     test('explicit true -> visible', () {
