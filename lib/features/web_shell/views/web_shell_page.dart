@@ -22,6 +22,13 @@ bool webShellIsInternal(String candidate, String base) {
   return host != null && host.isNotEmpty && host == Uri.tryParse(base)?.host;
 }
 
+/// The page the shell opens on: the server home, or one note.
+String webShellStartUrl(String base, String? noteId) {
+  if (noteId == null || noteId.isEmpty) return base;
+  final root = base.endsWith('/') ? base.substring(0, base.length - 1) : base;
+  return '$root/notes/${Uri.encodeComponent(noteId)}';
+}
+
 /// The only identity providers a sign-in may show inside the shell, which has
 /// no address bar. Exact hosts: other subdomains serve content of their own.
 const webShellSignInHosts = {'auth-next.e-dani.com'};
@@ -82,9 +89,13 @@ PermissionResponseAction? webShellPermissionAction(
 /// leave through the system browser instead of stranding the app, except the
 /// identity provider of a sign-in under way, which has to return here.
 class WebShellPage extends ConsumerStatefulWidget {
-  const WebShellPage({super.key, this.shareId});
+  const WebShellPage({super.key, this.noteId, this.shareId});
 
-  /// Opens this shared chat instead of the home of the instance.
+  /// Opens this note instead of the home page. An id, never a URL: the shell
+  /// carries the session cookie.
+  final String? noteId;
+
+  /// Opens this shared chat instead of the home page.
   final String? shareId;
 
   @override
@@ -122,6 +133,7 @@ class _WebShellPageState extends ConsumerState<WebShellPage> {
           : _WebShellWebView(
               baseUrl: baseUrl,
               token: token,
+              noteId: widget.noteId,
               shareId: widget.shareId,
             ),
     );
@@ -132,11 +144,13 @@ class _WebShellWebView extends StatefulWidget {
   const _WebShellWebView({
     required this.baseUrl,
     required this.token,
+    this.noteId,
     this.shareId,
   });
 
   final String baseUrl;
   final String token;
+  final String? noteId;
   final String? shareId;
 
   @override
@@ -158,7 +172,7 @@ class _WebShellWebViewState extends State<_WebShellWebView> {
     if (!mounted) return;
     final shareId = widget.shareId;
     final target = shareId == null
-        ? widget.baseUrl
+        ? webShellStartUrl(widget.baseUrl, widget.noteId)
         : buildChatShareUri(
             serverUrl: widget.baseUrl,
             shareId: shareId,

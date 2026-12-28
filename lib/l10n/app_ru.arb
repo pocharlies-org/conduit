@@ -3801,5 +3801,7 @@
   "useHttpOrHttpsOnly": "Используйте только http:// или https://.",
   "accountsAddressChangeStopsReply": "Изменение используемого адреса остановит его.",
   "accountsAddressChangeAnyway": "Всё равно изменить",
+  "noteMultiPageNotice": "В этой заметке несколько страниц. Редактируйте её в веб-версии.",
+  "noteEditOnWeb": "Редактировать в вебе",
   "signInAccountRefused": "У этой учётной записи нет доступа. Войдите снова, чтобы использовать другую."
 }

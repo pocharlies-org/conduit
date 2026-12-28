@@ -166,7 +166,8 @@ final goRouterProvider = Provider<GoRouter>((ref) {
               _buildNoTransitionPage(
                 state: state,
                 child: WebShellPage(
-                  key: ValueKey(state.uri.queryParameters['share']),
+                  key: ValueKey(state.uri.toString()),
+                  noteId: state.uri.queryParameters['note'],
                   shareId: state.uri.queryParameters['share'],
                 ),
               ),

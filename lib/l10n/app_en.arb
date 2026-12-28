@@ -8023,6 +8023,14 @@
   },
   "accountsAddressChangeStopsReply": "Changing the address in use stops it.",
   "accountsAddressChangeAnyway": "Change anyway",
+  "noteMultiPageNotice": "This note has several pages. Edit it on the web.",
+  "@noteMultiPageNotice": {
+    "description": "Notice on a note that has more than one page, which the app shows read-only."
+  },
+  "noteEditOnWeb": "Edit on the web",
+  "@noteEditOnWeb": {
+    "description": "Button that opens the note in the web interface to edit it."
+  },
   "signInAccountRefused": "This account has no access. Sign in again to use a different one.",
   "@signInAccountRefused": {
     "description": "Sign-in error when the server refuses the signed-in account; signing in again lets the person pick another."

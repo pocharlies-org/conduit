@@ -177,6 +177,15 @@ Map<String, dynamic> _noteJson({
   'updated_at': 1713786305000000000,
 };
 
+Map<String, dynamic> _twoPages() => _noteJson(writeAccess: true)
+  ..['data'] = <String, dynamic>{
+    'content': {'md': 'original', 'html': '', 'json': null},
+    'pages': [
+      {'id': 'main'},
+      {'id': 'two'},
+    ],
+  };
+
 void main() {
   late AppDatabase db;
 
@@ -333,6 +342,49 @@ void main() {
       expect(api.updates, 0);
     },
   );
+
+  testWidgets('a note with two pages is read here and edited on the web', (
+    tester,
+  ) async {
+    final note = _twoPages();
+    await storeLocally(note);
+    await pumpEditor(tester, _DetailApi(detail: note));
+
+    expect(
+      tester.widget<FleatherEditor>(find.byType(FleatherEditor)).readOnly,
+      isTrue,
+    );
+    expect(find.text(l10n(tester).noteMultiPageNotice), findsOneWidget);
+    expect(find.text(l10n(tester).noteEditOnWeb), findsOneWidget);
+    typeInto(tester, 'sneaky ');
+    await letAutosaveRun(tester);
+    await expectNothingQueued();
+  });
+
+  testWidgets('text typed when a second page arrives is kept, not saved', (
+    tester,
+  ) async {
+    final api = _DetailApi(detail: _noteJson(writeAccess: true));
+    await storeLocally(_noteJson(writeAccess: true));
+    await pumpEditor(tester, api);
+
+    typeInto(tester, 'unsaved ');
+    await storeLocally(_twoPages());
+    await letAutosaveRun(tester);
+
+    expect(find.text(l10n(tester).noteMultiPageNotice), findsOneWidget);
+    expect(find.text(l10n(tester).noteSaveAsOwnNote), findsOneWidget);
+    expect(
+      contentController(tester).document.toPlainText(),
+      contains('unsaved'),
+    );
+    await expectNothingQueued();
+
+    api.detail = _twoPages();
+    await tester.tap(find.text(l10n(tester).noteDiscardChanges));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n(tester).noteEditOnWeb), findsOneWidget);
+  });
 
   testWidgets('a read-only note names who shared it, with a lock', (
     tester,
@@ -594,6 +646,20 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(api.accessReads, ['note-1']);
+      expect(find.byKey(const Key('workspace-access-list')), findsOneWidget);
+    });
+
+    testWidgets('opens the access sheet on a note with two pages', (
+      tester,
+    ) async {
+      final api = _DetailApi(detail: _twoPages());
+      await storeLocally(_twoPages());
+      await pumpEditor(tester, api);
+
+      await openOverflow(tester);
+      await tester.tap(find.text(l10n(tester).noteShare));
+      await tester.pumpAndSettle();
+
       expect(find.byKey(const Key('workspace-access-list')), findsOneWidget);
     });
 

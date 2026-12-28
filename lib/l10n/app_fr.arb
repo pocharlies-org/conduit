@@ -3801,5 +3801,7 @@
   "useHttpOrHttpsOnly": "Utilisez uniquement http:// ou https://.",
   "accountsAddressChangeStopsReply": "Modifier l'adresse utilisée l'arrêtera.",
   "accountsAddressChangeAnyway": "Modifier quand même",
+  "noteMultiPageNotice": "Cette note comporte plusieurs pages. Modifiez-la sur le Web.",
+  "noteEditOnWeb": "Modifier sur le Web",
   "signInAccountRefused": "Ce compte n’a pas accès. Reconnectez-vous pour en utiliser un autre."
 }

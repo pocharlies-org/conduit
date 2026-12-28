@@ -24,6 +24,10 @@ Riverpod 3.4 con codegen, go_router 18, dio 5, drift, freezed, pigeon (`pigeons/
 - Lo que la app no tiene nativo: `WebShellPage` (`Routes.web`, OWU-144). Recibe como mucho un `shareId`, nunca una
   URL (lleva la cookie de sesión); concede cámara y micrófono solo al origen de la instancia.
 - `ios/Runner/StartVoiceCallIntent.swift` se compila en Runner y en `ConduitWidgetExtension` (control de iOS 18).
+- Notas: desde Open WebUI 0.14 el servidor guarda `data.pages` y rechaza un guardado que las incluya. Las actualizaciones
+  pasan por `noteUpdateBody`, y las altas que reenvían `data` guardada, por `noteCreateData`
+  (`conduit_core/lib/models/note.dart`); una nota de varias páginas es de solo lectura en la app y se edita en la web
+  (DGX-2613).
 
 ## Cómo se construye
 Lógica sin UI en `conduit_core` (Riverpod sin Flutter); UI en `lib/features/<área>`; textos en todos los `lib/l10n/app_*.arb`.

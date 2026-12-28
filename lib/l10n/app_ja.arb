@@ -5152,5 +5152,7 @@
   },
   "accountsAddressChangeStopsReply": "使用中のアドレスを変更すると停止します。",
   "accountsAddressChangeAnyway": "それでも変更する",
+  "noteMultiPageNotice": "このノートには複数のページがあります。ウェブで編集してください。",
+  "noteEditOnWeb": "ウェブで編集",
   "signInAccountRefused": "このアカウントにはアクセス権がありません。もう一度サインインして別のアカウントを使用してください。"
 }
