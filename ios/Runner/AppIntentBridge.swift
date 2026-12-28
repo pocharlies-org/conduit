@@ -118,7 +118,7 @@ final class AppIntentBridge: AppIntentHostApi, @unchecked Sendable {
 
     private static let imageByteLimit = 20 * 1024 * 1024
     private static let imageStagingDirectoryName = "conduit-app-intents"
-    private static let invocationTimeout: TimeInterval = 10
+    private static let invocationTimeout: TimeInterval = 15
 
     private let api: AppIntentFlutterApi
     private let readiness = AppIntentReadiness()
@@ -149,7 +149,7 @@ final class AppIntentBridge: AppIntentHostApi, @unchecked Sendable {
     /// App Intents can be asked to run while a cold launch is still between
     /// native plugin registration and the deferred Dart coordinator startup.
     static func readyBridge() async -> AppIntentBridge? {
-        let deadline = ProcessInfo.processInfo.systemUptime + 8
+        let deadline = ProcessInfo.processInfo.systemUptime + 12
         while true {
             guard !Task.isCancelled else { return nil }
             if let bridge = readySharedBridge() {

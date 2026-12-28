@@ -3703,7 +3703,6 @@
   "searchKindMessages": "Messages",
   "searchKindNotes": "Notes",
   "searchNoResults": "Aucun résultat",
-  "searchSharedSnapshot": "Ceci est un instantané partagé",
   "searchUntitled": "Sans titre",
   "searchFailedTitle": "Échec de la recherche",
   "searchFailedMessage": "Vérifiez la connexion et réessayez.",
@@ -3803,5 +3802,6 @@
   "accountsAddressChangeStopsReply": "Modifier l'adresse utilisée l'arrêtera.",
   "accountsAddressChangeAnyway": "Modifier quand même",
   "noteMultiPageNotice": "Cette note comporte plusieurs pages. Modifiez-la sur le Web.",
-  "noteEditOnWeb": "Modifier sur le Web"
+  "noteEditOnWeb": "Modifier sur le Web",
+  "signInAccountRefused": "Ce compte n’a pas accès. Reconnectez-vous pour en utiliser un autre."
 }

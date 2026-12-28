@@ -103,7 +103,7 @@ void main() {
       addTearDown(harness.dispose);
       harness.extraOverrides = [
         signInFlowProvider.overrideWithValue(
-          () async =>
+          ({bool chooseAccount = false}) async =>
               const OwuiSignIn(jwt: 'owui-jwt', refreshToken: 'kc-refresh'),
         ),
       ];
@@ -131,7 +131,7 @@ void main() {
       final harness = AdaptiveAuthHarness(server: server, authActions: actions);
       addTearDown(harness.dispose);
       harness.extraOverrides = [
-        signInFlowProvider.overrideWithValue(() async => null),
+        signInFlowProvider.overrideWithValue(({bool chooseAccount = false}) async => null),
       ];
 
       await tester.pumpWidget(
@@ -156,7 +156,7 @@ void main() {
       addTearDown(harness.dispose);
       harness.extraOverrides = [
         signInFlowProvider.overrideWithValue(
-          () async => throw const OwuiLoginException('exchange refused'),
+          ({bool chooseAccount = false}) async => throw const OwuiLoginException('exchange refused'),
         ),
       ];
 
@@ -169,6 +169,39 @@ void main() {
 
       expect(find.textContaining('We couldn\'t sign you in'), findsOneWidget);
       expect(actions.tokens, isEmpty);
+
+      await harness.unmount(tester);
+    }),
+  );
+
+  testWidgets(
+    'after the server refuses the account, the next sign-in asks for one',
+    (tester) => _onIOS(() async {
+      final asked = <bool>[];
+      final harness = AdaptiveAuthHarness(
+        server: server,
+        authActions: _RecordingAuthActions(),
+      );
+      addTearDown(harness.dispose);
+      harness.extraOverrides = [
+        signInFlowProvider.overrideWithValue((
+          {bool chooseAccount = false}) async {
+          asked.add(chooseAccount);
+          throw const OwuiLoginException('refused', accountRefused: true);
+        }),
+      ];
+
+      await tester.pumpWidget(
+        harness.build(initialLocation: Routes.authentication),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sign in with SSO'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('has no access'), findsOneWidget);
+      await tester.tap(find.text('Sign in with SSO'));
+      await tester.pumpAndSettle();
+
+      expect(asked, [false, true]);
 
       await harness.unmount(tester);
     }),

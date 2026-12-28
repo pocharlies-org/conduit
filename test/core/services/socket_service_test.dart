@@ -8,7 +8,6 @@ import 'package:conduit_core/network/conduit_user_agent.dart';
 import 'package:conduit_core/services/socket_service.dart';
 import 'package:conduit_core/conduit_core.dart';
 import 'package:fake_async/fake_async.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:socket_io_client/socket_io_client.dart' as io;
 
@@ -518,28 +517,17 @@ void main() {
     await expectLater(service.connect(force: true), throwsA(isA<StateError>()));
   });
 
-  test('a waiterless forced fallback reports its factory failure', () async {
+  test('a failed WebSocket handshake does not fall back to polling', () async {
     final lifecycle = FakeAppLifecycle();
     addTearDown(lifecycle.dispose);
     final socketFactory = _RecordingSocketFactory();
-    var factoryCalls = 0;
     final service = SocketService(
       lifecycle: lifecycle,
       serverConfig: _serverConfig,
       websocketOnly: true,
-      socketFactory: (base, builder, config) {
-        factoryCalls++;
-        if (factoryCalls > 1) throw StateError('fallback factory failed');
-        return socketFactory.create(base, builder, config);
-      },
+      socketFactory: socketFactory.create,
     );
     addTearDown(service.dispose);
-    final originalDebugPrint = debugPrint;
-    final messages = <String>[];
-    debugPrint = (message, {wrapWidth}) {
-      if (message != null) messages.add(message);
-    };
-    addTearDown(() => debugPrint = originalDebugPrint);
 
     await service.connect();
     socketFactory.sockets.single.emitReserved(
@@ -548,15 +536,8 @@ void main() {
     );
     await _flushMicrotasks(4);
 
-    expect(factoryCalls, 2);
-    expect(
-      messages.any(
-        (message) =>
-            message.contains('Best-effort socket operation failed') &&
-            message.contains('reason=websocket-polling-fallback'),
-      ),
-      isTrue,
-    );
+    // Native Socket.IO has no polling transport; the built-in reconnect retries.
+    expect(socketFactory.sockets, hasLength(1));
   });
 
   test('resuming from background forces a fresh socket connection', () async {

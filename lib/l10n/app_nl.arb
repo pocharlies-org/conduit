@@ -3703,7 +3703,6 @@
   "searchKindMessages": "Berichten",
   "searchKindNotes": "Notities",
   "searchNoResults": "Geen resultaten",
-  "searchSharedSnapshot": "Dit is een gedeelde momentopname",
   "searchUntitled": "Zonder titel",
   "searchFailedTitle": "Zoeken mislukt",
   "searchFailedMessage": "Controleer de verbinding en probeer het opnieuw.",
@@ -3803,5 +3802,6 @@
   "accountsAddressChangeStopsReply": "Als je het gebruikte adres wijzigt, wordt het gestopt.",
   "accountsAddressChangeAnyway": "Toch wijzigen",
   "noteMultiPageNotice": "Deze notitie heeft meerdere pagina's. Bewerk hem op het web.",
-  "noteEditOnWeb": "Op het web bewerken"
+  "noteEditOnWeb": "Op het web bewerken",
+  "signInAccountRefused": "Dit account heeft geen toegang. Meld je opnieuw aan om een ander account te gebruiken."
 }

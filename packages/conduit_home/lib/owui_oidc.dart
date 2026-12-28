@@ -91,7 +91,10 @@ final class OwuiOidc {
     );
     final status = response.statusCode ?? 0;
     if (status == 401 || status == 403) {
-      throw const OwuiLoginException('token exchange refused');
+      throw const OwuiLoginException(
+        'token exchange refused',
+        accountRefused: true,
+      );
     }
     if (status < 200 || status >= 300) {
       // Not a verdict on the token: a server that fails (or rate-limits) must

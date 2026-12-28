@@ -3703,7 +3703,6 @@
   "searchKindMessages": "訊息",
   "searchKindNotes": "筆記",
   "searchNoResults": "沒有結果",
-  "searchSharedSnapshot": "這是共用快照",
   "searchUntitled": "無標題",
   "searchFailedTitle": "搜尋失敗",
   "searchFailedMessage": "請檢查連線後再試一次。",
@@ -3803,5 +3802,6 @@
   "accountsAddressChangeStopsReply": "變更正在使用的位址會停止該回覆。",
   "accountsAddressChangeAnyway": "仍要變更",
   "noteMultiPageNotice": "此筆記有多個頁面。請在網頁版中編輯。",
-  "noteEditOnWeb": "在網頁版編輯"
+  "noteEditOnWeb": "在網頁版編輯",
+  "signInAccountRefused": "此帳號沒有存取權限。請重新登入以使用其他帳號。"
 }
