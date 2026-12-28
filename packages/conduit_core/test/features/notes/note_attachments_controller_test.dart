@@ -72,6 +72,29 @@ class _UploadApi extends ApiService {
   var nextId = 1;
   List<FileInfo> existingFiles = const <FileInfo>[];
 
+  final updated = <Map<String, dynamic>>[];
+
+  @override
+  Future<Map<String, dynamic>> updateNoteForSession(
+    String id, {
+    String? title,
+    Map<String, dynamic>? data,
+    Map<String, dynamic>? meta,
+    Map<String, dynamic>? accessControl,
+    ApiAuthSnapshot? authSnapshot,
+    CancelToken? cancelToken,
+  }) async {
+    updated.add(data!);
+    return {
+      'id': id,
+      'user_id': 'user-1',
+      'title': title,
+      'data': data,
+      'created_at': 1,
+      'updated_at': 2,
+    };
+  }
+
   @override
   Future<String> uploadFile(
     String filePath,
@@ -188,7 +211,7 @@ void main() {
       noteId: 'note-1',
       currentNote: () => openNote,
       resolvedTitle: () => openNote.title,
-      onNoteUpdated: (updated) {
+      onNoteUpdated: (updated, _) {
         openNote = updated;
         updates.add(updated);
       },
@@ -222,13 +245,15 @@ void main() {
       check(await file.exists()).isFalse();
 
       final stored = await readNote('note-1');
-      final files = stored.data.files!;
+      final files = stored.attachments;
       check(files.map((f) => f['id']))
           .deepEquals(<Object?>['old-file', 'server-file-1']);
       check(files.last['name']).equals(api.uploads.single.name);
-      check(files.last['itemId']).equals(api.markers.single);
+      check(stored.markdownContent).equals(
+        'hello\n\n[$uploadedName](/api/v1/files/server-file-1/content)\n',
+      );
       check(updates).isNotEmpty();
-      check(openNote.data.files!.length).equals(2);
+      check(openNote.attachments.length).equals(2);
       check(controller.isUploading).isFalse();
     });
 
@@ -254,7 +279,7 @@ void main() {
       check(controller.pending).isEmpty();
       check(notices.last).equals(NoteAudioNotice.recordingSaved);
       check(api.uploads.single.contentType).equals('audio/mp4');
-      check((await readNote('note-1')).data.files!.length).equals(2);
+      check((await readNote('note-1')).attachments.length).equals(2);
     });
 
     test('a retry adopts the file a lost response already created', () async {
@@ -284,7 +309,7 @@ void main() {
       await controller.retry();
 
       check(api.uploads).isEmpty();
-      check((await readNote('note-1')).data.files!.map((f) => f['id']))
+      check((await readNote('note-1')).attachments.map((f) => f['id']))
           .contains('server-owned');
       check(controller.pending).isEmpty();
     });
@@ -394,6 +419,127 @@ void main() {
     });
   });
 
+  group('attachments of an Open WebUI 0.14 note', () {
+    const text = '# Trip\n\nBooked ![map](/api/v1/files/img-1/content) today.';
+
+    /// A row as 0.14.3 returns it: pages, and no `files`.
+    Future<void> storePaged(List<String> pages) async {
+      await db
+          .into(db.notes)
+          .insertOnConflictUpdate(
+            serverToNoteRow({
+              'id': 'note-1',
+              'user_id': 'user-1',
+              'title': 'Meeting',
+              'data': {
+                'content': {'md': pages.join('\n\n'), 'html': ''},
+                'pages': [
+                  for (final (index, md) in pages.indexed)
+                    {
+                      'id': index == 0 ? 'main' : 'page-$index',
+                      'content': {'md': md},
+                    },
+                ],
+              },
+              'meta': {},
+              'is_pinned': false,
+              'created_at': 1713786305000000000,
+              'updated_at': 1713786305000000000,
+            }),
+          );
+      openNote = await readNote('note-1');
+    }
+
+    Future<Map<String, dynamic>> pushedData() async {
+      final row = await db.notesDao.getNote('note-1');
+      final body = noteUpdateBody({'data': noteRowToServer(row!)['data']});
+      return Map<String, dynamic>.from(body['data'] as Map);
+    }
+
+    test('a file is linked from the text and never sent as files', () async {
+      await storePaged([text]);
+      final file = await recording('report.pdf');
+
+      check(await controller.attachFile(file, 'report [v2].pdf')).isTrue();
+
+      const linked =
+          '$text\n\n[report v2.pdf](/api/v1/files/server-file-1/content)\n';
+      final data = await pushedData();
+      check(data.containsKey('files')).isFalse();
+      check((data['content'] as Map)['md']).equals(linked);
+      // The inline image is part of the text, not an attachment.
+      check(openNote.attachments.map((f) => f['id']))
+          .deepEquals(<Object?>['server-file-1']);
+      check(notices).deepEquals([NoteAudioNotice.fileSaved]);
+    });
+
+    test('removing an attachment keeps the text and the images', () async {
+      await storePaged([text]);
+      await controller.attachFile(await recording('a.pdf'), 'a.pdf');
+
+      await controller.removeAttachedFile('server-file-1');
+
+      check(openNote.markdownContent).equals('$text\n');
+      check(openNote.attachments).isEmpty();
+      check((await pushedData()).containsKey('files')).isFalse();
+    });
+
+    test('removing without a local database sends the text', () async {
+      await storePaged(['text\n\n[a.pdf](/api/v1/files/f-1/content)']);
+      final noDb = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWith((ref) => null),
+          apiServiceProvider.overrideWithValue(api),
+          isAuthenticatedProvider2.overrideWithValue(true),
+          openWebUiAuthSessionEpochProvider.overrideWith(
+            (ref) => ref.watch(_testEpochProvider),
+          ),
+          currentUserProvider2.overrideWithValue(_user),
+          connectivityStatusProvider.overrideWith(_OnlineConnectivity.new),
+          syncEngineProvider.overrideWith(_NoDrainSyncEngine.new),
+        ],
+      );
+      addTearDown(noDb.dispose);
+      final other = NoteAttachmentsController(
+        container: noDb,
+        store: store,
+        noteId: 'note-1',
+        currentNote: () => openNote,
+        resolvedTitle: () => openNote.title,
+        onNoteUpdated: (updated, _) => openNote = updated,
+        onChanged: () {},
+        onNotice: notices.add,
+      );
+      addTearDown(other.dispose);
+
+      await other.removeAttachedFile('f-1');
+
+      check(((api.updated.single['content']) as Map)['md'])
+          .equals('text\n');
+    });
+
+    test('a failed upload is reported and leaves the note alone', () async {
+      await storePaged([text]);
+      api.uploadError = StateError('offline');
+
+      check(await controller.attachFile(await recording('a.pdf'), 'a.pdf'))
+          .isFalse();
+
+      check((await readNote('note-1')).markdownContent).equals(text);
+      check(notices).deepEquals([NoteAudioNotice.fileUploadFailed]);
+      check(controller.isUploading).isFalse();
+    });
+
+    test('a note with several pages takes no attachment', () async {
+      await storePaged(['one', 'two']);
+
+      check(await controller.attachFile(await recording('a.pdf'), 'a.pdf'))
+          .isFalse();
+
+      check((await readNote('note-1')).markdownContent).equals('one\n\ntwo');
+    });
+  });
+
   group('DeletedNoteDraftRecovery', () {
     test('saves the draft as a new note and moves the recordings', () async {
       api.uploadError = StateError('offline');
@@ -453,8 +599,9 @@ void main() {
       await waitFor(() => controller.pending.isEmpty);
       final recoveredRow = await db.notesDao.getNote(created.id);
       check(recoveredRow).isNotNull();
-      final files = (await readNote(created.id)).data.files!;
-      check(files.map((f) => f['itemId'])).contains(pendingId);
+      final stored = await readNote(created.id);
+      check(stored.markdownContent).contains('/api/v1/files/server-file-1/');
+      check(api.markers.single).equals(pendingId);
       final stale = await store.loadForNote(
         serverId: 'server-1',
         accountId: 'user:user-1',

@@ -1621,6 +1621,18 @@
   "@audioRecordingSaved": {
     "description": "Success message after saving audio recording."
   },
+  "noteAttachFile": "Priložiť súbor",
+  "@noteAttachFile": {
+    "description": "Tooltip of the note editor button that attaches a file."
+  },
+  "noteFileAttached": "Súbor priložený",
+  "@noteFileAttached": {
+    "description": "Shown when a file is attached to a note."
+  },
+  "noteFileUploadFailed": "Súbor sa nepodarilo priložiť",
+  "@noteFileUploadFailed": {
+    "description": "Error when a file cannot be attached to a note."
+  },
   "failedToUploadAudio": "Zvuk sa nepodarilo nahrať",
   "@failedToUploadAudio": {
     "description": "Error when audio upload fails."

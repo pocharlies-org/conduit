@@ -1621,6 +1621,18 @@
   "@audioRecordingSaved": {
     "description": "Success message after saving audio recording."
   },
+  "noteAttachFile": "ファイルを添付",
+  "@noteAttachFile": {
+    "description": "Tooltip of the note editor button that attaches a file."
+  },
+  "noteFileAttached": "ファイルを添付しました",
+  "@noteFileAttached": {
+    "description": "Shown when a file is attached to a note."
+  },
+  "noteFileUploadFailed": "ファイルを添付できませんでした",
+  "@noteFileUploadFailed": {
+    "description": "Error when a file cannot be attached to a note."
+  },
   "failedToUploadAudio": "音声のアップロードに失敗しました",
   "@failedToUploadAudio": {
     "description": "Error when audio upload fails."

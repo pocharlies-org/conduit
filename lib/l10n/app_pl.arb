@@ -1786,6 +1786,18 @@
   "@audioRecordingSaved": {
     "description": "Success message after saving audio recording."
   },
+  "noteAttachFile": "Załącz plik",
+  "@noteAttachFile": {
+    "description": "Tooltip of the note editor button that attaches a file."
+  },
+  "noteFileAttached": "Plik załączony",
+  "@noteFileAttached": {
+    "description": "Shown when a file is attached to a note."
+  },
+  "noteFileUploadFailed": "Nie udało się załączyć pliku",
+  "@noteFileUploadFailed": {
+    "description": "Error when a file cannot be attached to a note."
+  },
   "failedToUploadAudio": "Nie udało się przesłać audio",
   "@failedToUploadAudio": {
     "description": "Error when audio upload fails."
